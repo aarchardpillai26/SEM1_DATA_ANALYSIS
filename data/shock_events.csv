@@ -1,0 +1,9 @@
+event_id,name,short_name,date,region,type,type_reason,date_note
+gulf_1990,Iraq invades Kuwait (Gulf War),Gulf War 1990,1990-08-02,Middle East,supply cut,Iraqi and Kuwaiti exports were removed from the market by embargo,Invasion of Kuwait
+iraq_2003,US-led invasion of Iraq,Iraq War 2003,2003-03-20,Middle East,risk only,Price premium had built up before the invasion; no large lasting supply loss at the start,Start of invasion
+libya_2011,Libyan civil war,Libya 2011,2011-02-17,North Africa,supply cut,Most Libyan crude output was shut in during the war,Day of Revolt protests
+crimea_2014,Russia seizes Crimea,Crimea 2014,2014-02-27,Europe,risk only,No oil or gas supply was cut,Armed takeover of Crimean parliament
+abqaiq_2019,Drone and missile attack on Abqaiq and Khurais (Saudi Aramco),Abqaiq 2019,2019-09-14,Middle East,supply cut,About half of Saudi output stopped briefly and was restored within weeks,Attack on a Saturday; first trading day is 16 Sep
+ukraine_2022,Russia's full-scale invasion of Ukraine,Russia-Ukraine 2022,2022-02-24,Europe,supply cut,Sanctions and boycotts cut Russian energy flows to Europe,Invasion
+redsea_2023,Houthi attacks on Red Sea shipping begin,Red Sea 2023-24,2023-11-19,Middle East,risk only,Ships rerouted around Africa; no oil production was lost,Seizure of the Galaxy Leader (a Sunday)
+hormuz_2026,US-Israel strikes on Iran and closure of the Strait of Hormuz,Hormuz 2026,2026-02-28,Middle East,supply cut,Shipping through Hormuz was functionally closed (about 10 mb/d initial supply loss per World Bank as cited in the PDF report),Strikes on a Saturday; first trading day is 2 Mar

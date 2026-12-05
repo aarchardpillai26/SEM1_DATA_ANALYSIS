@@ -1,0 +1,192 @@
+"""
+Download every dataset the project needs and save it as CSV in data/raw/.
+
+Run from the project folder:
+    python scripts/download_data.py
+
+Why cache to CSV?  The website then works offline, everyone on the team sees
+the same numbers, and the download date is recorded in data/raw/manifest.csv.
+Sources:
+  * FRED (St. Louis Fed)  - daily Brent, WTI, Henry Hub spot prices (EIA data); US CPI index
+  * OECD data API          - monthly CPI inflation and 10-year bond yields by country
+  * Yahoo Finance via yfinance (unofficial) - stock indices, gold, silver, currencies, futures
+  * GPR index (Caldara & Iacoviello) - geopolitical risk, monthly
+If a source fails, the script prints a warning and carries on. Nothing is filled in or guessed.
+"""
+
+import datetime as dt
+import io
+import time
+import urllib.request
+from pathlib import Path
+
+import pandas as pd
+import yfinance as yf
+
+RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
+RAW.mkdir(parents=True, exist_ok=True)
+HEADERS = {"User-Agent": "Mozilla/5.0 (student data project)"}
+manifest = []
+
+
+def fetch(url):
+    request = urllib.request.Request(url, headers=HEADERS)
+    return urllib.request.urlopen(request, timeout=120).read()
+
+
+def record(dataset, source, code, series):
+    series = series.dropna()
+    manifest.append({
+        "dataset": dataset, "source": source, "code": code,
+        "first_date": series.index.min().date() if len(series) else "",
+        "last_date": series.index.max().date() if len(series) else "",
+        "observations": len(series),
+        "downloaded_on": dt.date.today().isoformat(),
+    })
+
+
+# ---------------------------------------------------------------------------
+# 1. FRED series (no API key needed for the CSV download)
+# ---------------------------------------------------------------------------
+FRED_DAILY = {
+    "brent": "DCOILBRENTEU",      # Brent spot, USD/barrel (EIA)
+    "wti": "DCOILWTICO",          # WTI spot, USD/barrel (EIA)
+    "henry_hub": "DHHNGSP",       # Henry Hub natural gas spot, USD/MMBtu (EIA)
+}
+FRED_MONTHLY = {
+    # US consumer price index (index level) - used to turn nominal oil prices into real prices
+    "us_cpi_index": "CPIAUCSL",
+}
+
+# OECD data API: monthly CPI inflation and 10-year bond yields for the 8 heatmap countries
+OECD_COUNTRIES = {"IND": "India", "JPN": "Japan", "DEU": "Germany", "TUR": "Turkey",
+                  "SAU": "Saudi Arabia", "NOR": "Norway", "CAN": "Canada", "USA": "USA"}
+OECD_QUERIES = {
+    # CPI, all items, % change on the same month a year earlier
+    "cpi_inflation_monthly.csv": "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0/{areas}.M.N.CPI.PA._T.N.GY",
+    # Long-term (10-year) government bond yield, % per year
+    "bond_yield_monthly.csv": "OECD.SDD.STES,DSD_STES@DF_FINMARK,4.0/{areas}.M.IRLT.PA.....",
+}
+
+
+def fetch_with_retry(url, tries=4):
+    for attempt in range(tries):
+        try:
+            return fetch(url)
+        except Exception:
+            if attempt == tries - 1:
+                raise
+            time.sleep(5 * (attempt + 1))
+
+
+def download_oecd():
+    areas = "+".join(OECD_COUNTRIES)
+    for file_name, query in OECD_QUERIES.items():
+        url = ("https://sdmx.oecd.org/public/rest/data/" + query.format(areas=areas)
+               + "?startPeriod=1989-01&dimensionAtObservation=AllDimensions&format=csvfilewithlabels")
+        try:
+            table = pd.read_csv(io.BytesIO(fetch_with_retry(url)))
+            table["date"] = pd.to_datetime(table["TIME_PERIOD"])
+            wide = table.pivot_table(index="date", columns="REF_AREA", values="OBS_VALUE")
+            wide = wide.rename(columns=OECD_COUNTRIES)
+            wide.to_csv(RAW / file_name)
+            for country in wide.columns:
+                record(f"{file_name[:-4]} {country}", "OECD data API", query.split("/")[0], wide[country])
+            print(f"  OECD {file_name:<28} ok  ({', '.join(wide.columns)})")
+        except Exception as error:
+            print(f"  OECD {file_name:<28} FAILED: {error}")
+
+
+def fred_series(code):
+    table = pd.read_csv(io.BytesIO(fetch_with_retry(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={code}")))
+    table.columns = ["date", "value"]
+    table["date"] = pd.to_datetime(table["date"])
+    table["value"] = pd.to_numeric(table["value"], errors="coerce")  # "." means missing in FRED
+    return table.set_index("date")["value"]
+
+
+def download_fred(series_map, file_name):
+    columns = {}
+    for name, code in series_map.items():
+        try:
+            columns[name] = fred_series(code)
+            record(name, "FRED", code, columns[name])
+            print(f"  FRED {code:<20} ok  ({columns[name].dropna().size} rows)")
+        except Exception as error:
+            print(f"  FRED {code:<20} FAILED: {error}")
+        time.sleep(1)  # be polite to the server
+    if columns:
+        pd.DataFrame(columns).to_csv(RAW / file_name, index_label="date")
+
+
+# ---------------------------------------------------------------------------
+# 2. Yahoo Finance (yfinance). Closing prices, not adjusted.
+# ---------------------------------------------------------------------------
+YAHOO = {
+    # energy futures
+    "Brent futures": "BZ=F", "WTI futures": "CL=F", "Henry Hub gas futures": "NG=F", "TTF gas futures": "TTF=F",
+    # metals
+    "Gold": "GC=F", "Silver": "SI=F",
+    # stock indices
+    "Nifty 50": "^NSEI", "S&P 500": "^GSPC", "DAX": "^GDAXI", "Nikkei 225": "^N225", "Tadawul": "^TASI.SR",
+    "TSX (Canada)": "^GSPTSE", "BIST 100 (Turkey)": "XU100.IS", "OBX (Norway)": "OBX.OL",
+    # fear gauges
+    "VIX": "^VIX", "India VIX": "^INDIAVIX",
+    # currencies: units of local currency per US dollar (EUR is inverted below)
+    "USD/INR": "INR=X", "USD/JPY": "JPY=X", "EUR/USD": "EURUSD=X", "USD/TRY": "TRY=X",
+    "USD/NOK": "NOK=X", "USD/CAD": "CAD=X", "USD/SAR": "SAR=X",
+    # Indian companies
+    "ONGC": "ONGC.NS", "Oil India": "OIL.NS", "IOC": "IOC.NS", "BPCL": "BPCL.NS",
+    "HPCL": "HINDPETRO.NS", "IndiGo": "INDIGO.NS", "Asian Paints": "ASIANPAINT.NS",
+}
+
+
+def download_yahoo():
+    closes = {}
+    for name, ticker in YAHOO.items():
+        for attempt in range(3):
+            try:
+                history = yf.Ticker(ticker).history(start="1985-01-01", auto_adjust=False, timeout=60)
+                series = history["Close"]
+                series.index = series.index.tz_localize(None).normalize()
+                closes[name] = series[~series.index.duplicated()]
+                record(name, "Yahoo Finance (yfinance)", ticker, closes[name])
+                print(f"  Yahoo {ticker:<14} ok  ({len(series)} rows)")
+                break
+            except Exception as error:
+                if attempt == 2:
+                    print(f"  Yahoo {ticker:<14} FAILED: {error}")
+                time.sleep(3)
+    pd.DataFrame(closes).sort_index().to_csv(RAW / "market_daily.csv", index_label="date")
+
+
+# ---------------------------------------------------------------------------
+# 3. Geopolitical Risk (GPR) index, Caldara & Iacoviello
+# ---------------------------------------------------------------------------
+def download_gpr():
+    url = "https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls"
+    try:
+        table = pd.read_excel(io.BytesIO(fetch(url)))
+        table = table.rename(columns={"month": "date"})
+        table["date"] = pd.to_datetime(table["date"])
+        keep = table[["date", "GPR"]].dropna().set_index("date")
+        keep.to_csv(RAW / "gpr_monthly.csv")
+        record("GPR index", "Caldara & Iacoviello", url, keep["GPR"])
+        print(f"  GPR index ok ({len(keep)} rows)")
+    except Exception as error:
+        print(f"  GPR index FAILED: {error}")
+
+
+if __name__ == "__main__":
+    print("FRED daily energy prices")
+    download_fred(FRED_DAILY, "energy_daily_fred.csv")
+    print("FRED monthly US CPI")
+    download_fred(FRED_MONTHLY, "us_cpi_monthly.csv")
+    print("OECD CPI inflation and bond yields")
+    download_oecd()
+    print("Yahoo Finance markets")
+    download_yahoo()
+    print("Geopolitical risk index")
+    download_gpr()
+    pd.DataFrame(manifest).to_csv(RAW / "manifest.csv", index=False)
+    print(f"\nDone. {len(manifest)} series saved. See data/raw/manifest.csv")

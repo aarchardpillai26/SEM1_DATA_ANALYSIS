@@ -1,0 +1,5 @@
+benchmark,year,average_usd_per_barrel,source_page,note
+Brent Crude,2019,64.30,12,
+WTI Crude,2019,56.99,12,
+Dubai Crude,2019,63.20,12,
+Global Crude Oil Average,2019,61.40,12,Method not explained in the PDF (simple mean of the three above would be 61.50)

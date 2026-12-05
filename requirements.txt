@@ -1,0 +1,10 @@
+streamlit==1.68.0
+pandas==3.1.2
+numpy==2.5.5
+plotly==7.2.0
+scipy==1.18.1
+scikit-learn==1.9.1
+# only needed to re-download the data with scripts/download_data.py
+yfinance==1.8.0
+openpyxl==3.1.5
+xlrd==2.0.2
