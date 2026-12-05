@@ -38,7 +38,7 @@ coverage = pd.DataFrame([
     ["Military spending as share of GDP", "2021, 2024, 2025", "B pp.4-6", "Missing for 2022 and 2023"],
     ["Russia / Ukraine military spending", "2022, 2023", "B pp.4-5", "Two years only"],
     ["Shipping flows (Red Sea / Cape)", "2023, Jan-Aug 2024", "B p.5", "No 2023 figure for the Cape route"],
-    ["India-specific numbers", "None", "B p.9", "Only qualitative effects and a hypothetical example"],
+    ["India-specific numbers", "None in the PDFs", "B p.9", "Only qualitative effects; the India page uses the Part 2 downloads (rupee, CPI, Nifty, bond yield)"],
 ], columns=["Dataset", "Years available", "Where in PDFs", "Gaps"])
 st.dataframe(coverage, hide_index=True, width="stretch")
 

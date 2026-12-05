@@ -120,3 +120,13 @@ def currency_value_vs_usd(column):
 
 def brent_monthly_average():
     return series("Brent").resample("MS").mean()
+
+
+def brent_in_rupees():
+    """
+    Daily Brent price in Indian rupees per barrel (calculated) = Brent (USD) x USD/INR.
+    Only days that have both prices are kept; nothing is filled in.
+    """
+    both = pd.concat([series("Brent").rename("usd"), series("USD/INR").rename("inr_per_usd")],
+                     axis=1, sort=True).dropna()
+    return both["usd"] * both["inr_per_usd"]

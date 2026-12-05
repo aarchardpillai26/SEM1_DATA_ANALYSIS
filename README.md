@@ -71,7 +71,7 @@ exactly ($71.32 on 27 Feb 2026, $77.24 on 2 Mar 2026).
 | Year Explorer | Click a bar or a year button to see that year's price, events, monthly chart and extra data |
 | Geopolitical Timeline | Filterable event timeline, year-by-year issue vs price |
 | Economic Impact | Military spending, oil vs military (indexed), Red Sea shipping, 2026 supply shock, who pays |
-| Impact on India | Effects described in the report and a hypothetical import-cost calculator |
+| Impact on India | Brent in rupees, the rupee, India CPI and bond yield, India after each conflict, Indian stock winners and losers, the report's effects, an import-cost calculator |
 | **Part 2 · Conflict shock study** | |
 | Question & Event Set | Core question, the three layers, event table, data coverage, nominal vs inflation-adjusted Brent |
 | War & Oil Event Study | Event overlay (day 0 = 100), return table, half-life, supply-cut vs risk-only t-test, rolling volatility |
@@ -136,7 +136,9 @@ Event dates come from standard references; the 2026 date is from the US Congress
 ## Known limitations
 
 * **Part 1:** monthly prices exist only for 2016–2020; military spending only for 2021–2025; the PDFs contain no
-  India-specific figures (the India calculator is hypothetical). Two errors in the PDFs are flagged on the
+  India-specific figures, so the Impact on India page uses the Part 2 downloads (rupee, Brent in rupees, CPI,
+  Nifty, India VIX, bond yield, NSE stocks). India's import volume is in no dataset, so its calculator volume stays
+  hypothetical. Two errors in the PDFs are flagged on the
   Data & Sources page.
 * **Part 2:** only 8 events, so group comparisons have little statistical power. Saudi Arabia's Tadawul index is
   not available from Yahoo Finance. Yahoo history starts late for many series (Nifty 2007, TTF 2017), so older events
