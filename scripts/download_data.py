@@ -11,11 +11,14 @@ Sources:
   * OECD data API          - monthly CPI inflation and 10-year bond yields by country
   * Yahoo Finance via yfinance (unofficial) - stock indices, gold, silver, currencies, futures
   * GPR index (Caldara & Iacoviello) - geopolitical risk, monthly
+  * Office of the Economic Adviser (OEA) - India Wholesale Price Index (WPI), monthly
 If a source fails, the script prints a warning and carries on. Nothing is filled in or guessed.
 """
 
 import datetime as dt
 import io
+import re
+import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -177,7 +180,86 @@ def download_gpr():
         print(f"  GPR index FAILED: {error}")
 
 
+# ---------------------------------------------------------------------------
+# 4. India price indices: CPI (OECD) and WPI (Office of the Economic Adviser)
+# ---------------------------------------------------------------------------
+# WPI = Wholesale Price Index, published monthly by the Office of the Economic Adviser (OEA).
+# OEA changed the base year from 2011-12 to 2022-23. The two series are on different bases,
+# so they are saved as separate columns and never joined together here.
+OEA = "https://eaindustry.nic.in/"
+WPI_CODES = {1000000000: "all", 1200000000: "fuel_power", 1202000000: "mineral_oils"}
+
+
+def oea_file(page, pattern):
+    """The OEA file names include the latest month, so read the current link from the download page."""
+    html = fetch(OEA + page).decode("utf-8", errors="ignore")
+    links = re.findall(pattern, html)
+    if not links:
+        raise ValueError(f"no link matching {pattern} on {page}")
+    return OEA + links[0]
+
+
+def download_india_prices():
+    # CPI, all items, index level (2015 = 100), OECD
+    query = "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0/IND.M.N.CPI.IX._T.N._Z"
+    url = ("https://sdmx.oecd.org/public/rest/data/" + query
+           + "?startPeriod=1989-01&dimensionAtObservation=AllDimensions&format=csvfilewithlabels")
+    try:
+        table = pd.read_csv(io.BytesIO(fetch_with_retry(url)))
+        cpi = table.assign(date=pd.to_datetime(table["TIME_PERIOD"])).set_index("date")["OBS_VALUE"].sort_index()
+        cpi.rename("india_cpi_index_2015").to_frame().to_csv(RAW / "india_cpi_index_monthly.csv")
+        record("India CPI index (2015 = 100)", "OECD data API", query, cpi)
+        print(f"  India CPI index ok ({len(cpi)} months)")
+    except Exception as error:
+        print(f"  India CPI index FAILED: {error}")
+
+    try:
+        columns = {}
+        # Old base 2011-12: columns named INDXmmyyyy
+        url_old = oea_file("download_data_1112.asp", r'href="(indx_download_1112/monthly_index_\d+\.xls)"')
+        old = pd.read_excel(io.BytesIO(fetch(url_old)), engine="xlrd")
+        old = old[old["COMM_CODE"].isin(WPI_CODES)].set_index("COMM_CODE")
+        month_cols = [c for c in old.columns if str(c).startswith("INDX")]
+        for code, name in WPI_CODES.items():
+            values = pd.to_numeric(old.loc[code, month_cols], errors="coerce")
+            values.index = pd.to_datetime([c[4:] for c in month_cols], format="%m%Y")
+            columns[f"wpi_{name}_2011_12"] = values
+        # New base 2022-23: columns named like "Apr-23"
+        url_new = oea_file("download_data_2223.asp", r'href="(indx_download_2223/wpi_monthly_index_\d+\.xlsx)"')
+        new = pd.read_excel(io.BytesIO(fetch(url_new)))
+        new = new[new["Commodity Code"].isin(WPI_CODES)].set_index("Commodity Code")
+        month_cols = [c for c in new.columns if re.fullmatch(r"[A-Z][a-z]{2}-\d{2}", str(c))]
+        for code, name in WPI_CODES.items():
+            values = pd.to_numeric(new.loc[code, month_cols], errors="coerce")
+            values.index = pd.to_datetime(month_cols, format="%b-%y")
+            columns[f"wpi_{name}_2022_23"] = values
+        wpi = pd.DataFrame(columns).sort_index()
+        wpi.to_csv(RAW / "india_wpi_monthly.csv", index_label="date")
+        for col in wpi.columns:
+            source_url = url_old if col.endswith("2011_12") else url_new
+            record(f"India {col}", "Office of the Economic Adviser (OEA)", source_url, wpi[col])
+        print(f"  India WPI ok ({', '.join(wpi.columns)})")
+    except Exception as error:
+        print(f"  India WPI FAILED: {error}")
+
+
+def save_manifest():
+    """Add this run's series to manifest.csv, replacing older rows for the same series."""
+    path = RAW / "manifest.csv"
+    new = pd.DataFrame(manifest)
+    if path.exists():
+        old = pd.read_csv(path)
+        new = pd.concat([old[~old["dataset"].isin(new["dataset"])], new], ignore_index=True)
+    new.to_csv(path, index=False)
+
+
 if __name__ == "__main__":
+    # "python scripts/download_data.py india" refreshes only the India CPI and WPI files.
+    if sys.argv[1:] == ["india"]:
+        print("India CPI and WPI")
+        download_india_prices()
+        save_manifest()
+        sys.exit()
     print("FRED daily energy prices")
     download_fred(FRED_DAILY, "energy_daily_fred.csv")
     print("FRED monthly US CPI")
@@ -188,5 +270,7 @@ if __name__ == "__main__":
     download_yahoo()
     print("Geopolitical risk index")
     download_gpr()
-    pd.DataFrame(manifest).to_csv(RAW / "manifest.csv", index=False)
+    print("India CPI and WPI")
+    download_india_prices()
+    save_manifest()
     print(f"\nDone. {len(manifest)} series saved. See data/raw/manifest.csv")

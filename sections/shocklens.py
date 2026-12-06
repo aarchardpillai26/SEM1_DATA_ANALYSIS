@@ -82,7 +82,7 @@ plan = pd.DataFrame([
     ["World Bank Pink Sheet · FAO Food Price Index", "Monthly commodities incl. food and fertiliser", "Not yet used"],
     ["World Bank WDI · IMF · OECD", "GDP growth and CPI by country", "OECD used for CPI inflation and bond yields; GDP not yet used"],
     ["MOSPI (CPI) · OEA (WPI) · RBI DBIE · PPAC", "India inflation, wholesale fuel prices, ₹ rate, Indian basket",
-     "India CPI via OECD; WPI fuel, RBI and PPAC not yet used"],
+     "India CPI via OECD; WPI from OEA; RBI and PPAC not yet used"],
     ["GPR Index · IMF PortWatch · UCDP / ACLED", "Conflict intensity, chokepoint traffic, event dates",
      "GPR used; PortWatch and ACLED not yet used (event dates from CRS and standard references)"],
 ], columns=["Dataset", "What's inside", "Status in this project"])

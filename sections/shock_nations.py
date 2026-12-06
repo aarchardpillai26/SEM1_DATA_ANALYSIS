@@ -111,9 +111,30 @@ for col, (label, start, end) in zip((s1, s2), [("2022", "2022-01", "2022-06"), (
                f"Brent monthly average {oil:+.1f}% over the same months", delta_color="off", border=True)
 st.markdown(
     "If India's consumer inflation moves far less than the USA's in the same oil shock, that fits the idea that "
-    "government fuel pricing absorbs part of the shock. The deck's full test compares India's CPI with its **WPI fuel "
-    "index**: the WPI series (Office of the Economic Adviser) has no download API and is **not included**, so that "
-    "half of the test remains to be done."
+    "government fuel pricing absorbs part of the shock. The deck's second test compares India's **wholesale fuel "
+    "prices (WPI fuel & power)** with its **consumer prices (CPI)** over the same months:"
+)
+wpi = md.india_wpi()["wpi_fuel_power_2011_12"]
+cpi_index = md.india_cpi_index()
+wpi_rows = []
+for label, start, end in [("2022 (Russia-Ukraine)", "2022-01", "2022-06"), ("2026 (Hormuz)", "2026-01", "2026-04")]:
+    a, b = pd.Timestamp(start), pd.Timestamp(end)
+    wpi_rows.append({
+        "Shock": label, "Months": f"{a:%b} to {b:%b %Y}",
+        "Brent (monthly average)": (brent.loc[b] / brent.loc[a] - 1) * 100,
+        "WPI fuel & power (wholesale)": (wpi.loc[b] / wpi.loc[a] - 1) * 100,
+        "CPI all items (consumers)": (cpi_index.loc[b] / cpi_index.loc[a] - 1) * 100,
+    })
+wpi_table = pd.DataFrame(wpi_rows)
+wpi_show = wpi_table.copy()
+for col in wpi_table.columns[2:]:
+    wpi_show[col] = style.as_text(wpi_table[col], "{:+.1f}%")
+st.dataframe(wpi_show, hide_index=True, width="stretch", height=style.table_height(wpi_show))
+st.caption(
+    "Calculated % changes in the index levels. WPI: Office of the Economic Adviser, base 2011-12 (ends April 2026, "
+    "so the 2026 window is January to April). CPI: OECD, India, 2015 = 100. A big wholesale fuel rise with a small "
+    "consumer price rise fits the idea that fuel pricing and taxes cushion households, but it does not prove it: "
+    "fuel is only part of the CPI basket."
 )
 style.source_note("Currencies and indices: Yahoo Finance via yfinance. CPI inflation and bond yields: OECD data API. "
-                  "All changes calculated.")
+                  "WPI: Office of the Economic Adviser. All changes calculated.")

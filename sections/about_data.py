@@ -95,8 +95,9 @@ st.markdown(
 - **CPI inflation**: Japan ends June 2021, Saudi Arabia July 2025, Norway and Turkey December 2025 (as published by OECD).
 - **Yahoo Finance history** starts late for many series (gold, silver and gas futures 2000; Nifty 2007; TTF 2017), so
   older events have fewer assets. Brent, WTI and Henry Hub use EIA spot prices from FRED, which go back further.
-- **Not used yet** from the deck's data plan: World Bank Pink Sheet, FAO Food Price Index, World Bank GDP, India WPI
-  fuel index (OEA), RBI reference rate, PPAC Indian basket, IMF PortWatch, ACLED/UCDP.
+- **India WPI** (Office of the Economic Adviser): the 2011-12 base series ends in April 2026; the new 2022-23 base series
+  starts in April 2023. They are on different bases and are kept as separate columns, never joined.
+- **Not used yet** from the deck's data plan: World Bank Pink Sheet, FAO Food Price Index, World Bank GDP, RBI reference rate, PPAC Indian basket, IMF PortWatch, ACLED/UCDP.
 - **Event dates** come from standard references; the 2026 date (28 Feb 2026) is from the US Congressional Research
   Service. As a check, the downloaded Brent price matches the CRS figures exactly: $71.32 on 27 Feb 2026 and $77.24
   on 2 Mar 2026.

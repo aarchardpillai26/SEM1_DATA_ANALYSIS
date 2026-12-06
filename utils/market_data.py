@@ -122,6 +122,20 @@ def brent_monthly_average():
     return series("Brent").resample("MS").mean()
 
 
+def india_cpi_index():
+    """India consumer price index, all items, 2015 = 100, monthly (OECD)."""
+    return monthly_table("india_cpi_index_monthly.csv")["india_cpi_index_2015"].dropna()
+
+
+def india_wpi():
+    """
+    India Wholesale Price Index, monthly (Office of the Economic Adviser).
+    Columns: wpi_<all | fuel_power | mineral_oils>_<2011_12 | 2022_23> (the base year).
+    The two bases are different series and are never mixed in one level.
+    """
+    return monthly_table("india_wpi_monthly.csv")
+
+
 def brent_in_rupees():
     """
     Daily Brent price in Indian rupees per barrel (calculated) = Brent (USD) x USD/INR.

@@ -48,3 +48,10 @@ HPCL,Yahoo Finance (yfinance),HINDPETRO.NS,1996-01-02,2026-12-04,7757,2026-12-05
 IndiGo,Yahoo Finance (yfinance),INDIGO.NS,2015-11-10,2026-12-04,2732,2026-12-05
 Asian Paints,Yahoo Finance (yfinance),ASIANPAINT.NS,2002-07-01,2026-12-04,6063,2026-12-05
 GPR index,Caldara & Iacoviello,https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls,1985-01-01,2026-11-01,503,2026-12-05
+India CPI index (2015 = 100),OECD data API,"OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0/IND.M.N.CPI.IX._T.N._Z",1989-01-01,2026-10-01,454,2026-12-06
+India wpi_all_2011_12,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_1112/monthly_index_202606.xls,2012-04-01,2026-04-01,169,2026-12-06
+India wpi_fuel_power_2011_12,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_1112/monthly_index_202606.xls,2012-04-01,2026-04-01,169,2026-12-06
+India wpi_mineral_oils_2011_12,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_1112/monthly_index_202606.xls,2012-04-01,2026-04-01,169,2026-12-06
+India wpi_all_2022_23,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_2223/wpi_monthly_index_202611.xlsx,2023-04-01,2026-10-01,43,2026-12-06
+India wpi_fuel_power_2022_23,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_2223/wpi_monthly_index_202611.xlsx,2023-04-01,2026-10-01,43,2026-12-06
+India wpi_mineral_oils_2022_23,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_2223/wpi_monthly_index_202611.xlsx,2023-04-01,2026-10-01,43,2026-12-06

@@ -67,7 +67,7 @@ exactly ($71.32 on 27 Feb 2026, $77.24 on 2 Mar 2026).
 | **Overview** | |
 | Dashboard | Headline numbers, the year-wise price chart, key findings, links to both parts |
 | **Part 1 · Research PDFs** | |
-| Price Trends | Annual line chart with optional trend line, descriptive statistics, year-on-year changes, monthly volatility (2016–2020) |
+| Price Trends | Brent vs India's WPI and CPI (indexed, any base year) with a computed "what the chart says"; how an oil shock travels from Brent to wholesale and consumer prices; descriptive statistics, year-on-year changes, monthly volatility (2016–2020) |
 | Year Explorer | Click a bar or a year button to see that year's price, events, monthly chart and extra data |
 | Geopolitical Timeline | Filterable event timeline, year-by-year issue vs price |
 | Economic Impact | Military spending, oil vs military (indexed), Red Sea shipping, 2026 supply shock, who pays |
@@ -120,6 +120,8 @@ records its PDF page.
 | [OECD Data API](https://data-explorer.oecd.org/) | Monthly CPI inflation and 10-year government bond yields by country |
 | Yahoo Finance via `yfinance` | Futures, gold, silver, stock indices, VIX, India VIX, currencies, NSE stocks |
 | [Geopolitical Risk index](https://www.matteoiacoviello.com/gpr.htm) (Caldara & Iacoviello) | Monthly GPR index |
+| [Office of the Economic Adviser](https://eaindustry.nic.in/) | India Wholesale Price Index (WPI): all commodities, fuel & power, mineral oils; base 2011-12 and base 2022-23 |
+| [OECD Data API](https://data-explorer.oecd.org/) | India CPI index level (2015 = 100) |
 
 Event dates come from standard references; the 2026 date is from the US Congressional Research Service.
 
@@ -143,8 +145,8 @@ Event dates come from standard references; the 2026 date is from the US Congress
 * **Part 2:** only 8 events, so group comparisons have little statistical power. Saudi Arabia's Tadawul index is
   not available from Yahoo Finance. Yahoo history starts late for many series (Nifty 2007, TTF 2017), so older events
   have fewer assets. OECD has no bond yields for Turkey or Saudi Arabia, and Japan's CPI ends in June 2021.
-* **Not yet used** from the project plan: World Bank Pink Sheet, FAO Food Price Index, World Bank GDP, India WPI
-  fuel index, RBI reference rate, PPAC Indian basket, IMF PortWatch and ACLED/UCDP.
+* **Not yet used** from the project plan: World Bank Pink Sheet, FAO Food Price Index, World Bank GDP, RBI
+  reference rate, PPAC Indian basket, IMF PortWatch and ACLED/UCDP.
 
 ## Data credits
 

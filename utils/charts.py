@@ -278,3 +278,71 @@ def horizontal_bars(labels, values, hover_suffix, colour=style.BLUE, height=260)
     fig = _tidy(fig, "", height=height)
     fig.update_yaxes(autorange="reversed", gridcolor="white")
     return fig
+
+
+# ---------------------------------------------------------------------------
+# Oil and Indian prices (Price Trends page)
+# ---------------------------------------------------------------------------
+
+def annual_index_lines(indexed, colours, hover_notes, annotations, base_year, last_final_year):
+    """
+    One line per series, all indexed to base_year = 100 on one y-axis.
+    Years after last_final_year are joined with a dotted line and hollow markers (incomplete years).
+    hover_notes[series][year] adds a note to the tooltip (e.g. "Jan-Apr only").
+    annotations = {year: text} is written above the first series' point for that year.
+    """
+    fig = go.Figure()
+    for name in indexed.columns:
+        s = indexed[name].dropna()
+        final, partial = s[s.index <= last_final_year], s[s.index >= last_final_year]
+        notes = [hover_notes.get(name, {}).get(y, "") for y in s.index]
+        note_of = dict(zip(s.index, notes))
+        fig.add_trace(go.Scatter(
+            x=final.index, y=final.values, mode="lines+markers", name=name, legendgroup=name,
+            line=dict(color=colours[name], width=2), marker=dict(size=8),
+            customdata=[note_of[y] for y in final.index],
+            hovertemplate=f"<b>{name}</b><br>%{{x}}: %{{y:.1f}}%{{customdata}}<extra></extra>",
+        ))
+        if len(partial) > 1:
+            fig.add_trace(go.Scatter(
+                x=partial.index, y=partial.values, mode="lines+markers", name=name, legendgroup=name,
+                showlegend=False, line=dict(color=colours[name], width=2, dash="dot"),
+                marker=dict(size=9, symbol="circle-open", color=colours[name]),
+                customdata=[note_of[y] for y in partial.index],
+                hovertemplate=f"<b>{name}</b><br>%{{x}}: %{{y:.1f}}%{{customdata}}<extra></extra>",
+            ))
+    first = indexed.columns[0]
+    line = indexed[first]
+    for year, text in annotations.items():
+        if year in line.index and pd.notna(line.loc[year]):
+            # A dip gets its label below the point, a peak above it, so the label doesn't cover other lines.
+            nearby = line.drop(year).loc[year - 1:year + 1].dropna()
+            is_dip = len(nearby) > 0 and line.loc[year] < nearby.min()
+            fig.add_annotation(x=year, y=line.loc[year], text=text, showarrow=True, arrowhead=0,
+                               arrowcolor=style.AXIS, ax=0, ay=30 if is_dip else -38,
+                               font=dict(size=11, color=style.INK_SOFT))
+    fig.add_hline(y=100, line_color=style.AXIS, line_width=1, line_dash="dot")
+    fig.update_xaxes(tickmode="linear", dtick=1)
+    fig.update_layout(hovermode="closest")
+    return _tidy(fig, f"Index, {base_year} = 100", height=460)
+
+
+def chain_bars(changes, colours, height=340):
+    """
+    Horizontal bars, one per link of the price chain (top = world oil price, bottom = consumer prices).
+    Missing links are shown as 'no data' instead of a bar.
+    """
+    names = list(changes.index)
+    values = changes.values.astype(float)
+    fig = go.Figure(go.Bar(
+        x=[0 if pd.isna(v) else v for v in values], y=names, orientation="h",
+        marker=dict(color=[colours[n] for n in names], cornerradius=4),
+        text=["no data" if pd.isna(v) else f"{v:+.1f}%" for v in values], textposition="outside",
+        cliponaxis=False, textfont=dict(color=style.INK),
+        hovertemplate="%{y}: %{text}<extra></extra>",
+    ))
+    fig.update_yaxes(autorange="reversed", showgrid=False)
+    fig.update_xaxes(zeroline=True, zerolinecolor=style.AXIS, ticksuffix="%", showgrid=True, gridcolor=style.GRID)
+    fig = _tidy(fig, "", height=height)
+    fig.update_layout(margin=dict(l=10, r=60, t=10, b=10), showlegend=False)
+    return fig
