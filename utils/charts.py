@@ -166,7 +166,7 @@ def monthly_price_chart(month_df, wti_df=None, year_events=None):
 
 
 def all_monthly_chart(monthly_df, events_df):
-    """2016-2020 monthly Brent as one continuous line, with dated events on top."""
+    """Monthly Brent as one continuous line, with the dated events of those years on top."""
     df = monthly_df.copy()
     df["date"] = pd.to_datetime(dict(year=df["year"], month=df["month_number"], day=1))
 
@@ -177,7 +177,7 @@ def all_monthly_chart(monthly_df, events_df):
     ))
 
     dated = events_df.dropna(subset=["month"])
-    dated = dated[dated["year"] <= 2020].copy()
+    dated = dated[dated["year"].between(df["year"].min(), df["year"].max())].copy()
     dated["date"] = pd.to_datetime(dict(year=dated["year"], month=dated["month"].astype(int), day=1))
     dated = dated.merge(df[["date", "brent_usd_per_barrel"]], on="date", how="left")
     for category, colour in style.CATEGORY_COLOURS.items():

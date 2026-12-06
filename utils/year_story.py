@@ -127,3 +127,22 @@ def india_through_year(year):
         return pd.DataFrame()
     indexed = window / window.loc[base_month] * 100
     return indexed.dropna(how="all", axis=1).dropna(how="all")
+
+
+def eia_monthly_table(first_year, last_year):
+    """EIA monthly Brent averages (full months only) in the layout of data/brent_monthly.csv."""
+    eia = full_month_average(md.series("Brent"))
+    eia = eia[(eia.index.year >= first_year) & (eia.index.year <= last_year)]
+    return pd.DataFrame({
+        "year": eia.index.year, "month_number": eia.index.month,
+        "month": [MONTHS[m - 1][:3] for m in eia.index.month], "brent_usd_per_barrel": eia.values,
+    })
+
+
+def pdf_vs_eia_difference():
+    """Largest and average absolute gap between the PDFs' monthly Brent and the EIA monthly averages."""
+    pdf = data_loader.monthly_prices()
+    dates = pd.to_datetime(dict(year=pdf["year"], month=pdf["month_number"], day=1))
+    pdf_series = pd.Series(pdf["brent_usd_per_barrel"].values, index=dates)
+    gap = (pdf_series - full_month_average(md.series("Brent")).reindex(dates)).abs().dropna()
+    return gap.max(), gap.mean(), len(gap)

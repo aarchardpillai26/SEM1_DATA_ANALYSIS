@@ -1,9 +1,12 @@
 """Homepage / dashboard: headline numbers, the main chart and links to every section."""
 
+import pandas as pd
 import streamlit as st
 
+from content.year_notes import YEAR_NOTES
 from utils import calculations as calc
-from utils import charts, data_loader, style
+from utils import charts, data_loader, event_study as es, market_data as md, price_chain as pc
+from utils import stats_tests as stt, style
 
 style.page_header(
     "Impact of Geopolitical Conflicts on Crude Oil Prices",
@@ -46,22 +49,74 @@ with c4:
 
 # ---- Main chart -------------------------------------------------------------
 st.subheader("Annual average Brent crude price")
-st.plotly_chart(charts.annual_price_bars(annual), width="stretch", config={"displayModeBar": False})
+fig = charts.annual_price_bars(annual)
+# Label the highest, the lowest and the provisional year with the PDFs' own one-line title for that year.
+for year in [int(highest.year), int(lowest.year), int(annual["year"].max())]:
+    fig.add_annotation(x=year, y=price_in(year), text=YEAR_NOTES[year]["title"].replace(" (provisional)", ""),
+                       showarrow=True, arrowhead=0, arrowcolor=style.AXIS, ax=0, ay=-52, yshift=14,
+                       font=dict(size=11, color=style.INK_SOFT), bgcolor="rgba(255,255,255,0.85)")
+st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 st.caption("Bars are annual averages in US dollars per barrel. " + style.PROVISIONAL_NOTE +
            " The outlined bar marks it as provisional.")
 
-# ---- Key message ------------------------------------------------------------
+# ---- Key findings: every number below is calculated from the data ------------------------
+@st.cache_data
+def shock_findings():
+    """Part 2 headline numbers (cached: they need every event's daily prices)."""
+    events = md.events()
+    brent = md.series("Brent")
+    halves = pd.DataFrame([{"type": e.type, "half_life": es.half_life(brent, e.date)["half_life_days"],
+                            "d60": es.window_return(brent, e.date, 0, 60)} for e in events.itertuples()])
+    hormuz = events.set_index("event_id").loc["hormuz_2026", "date"]
+    chain, _, _ = pc.shock_chain(hormuz)
+    gpr_change = md.gpr().pct_change() * 100
+    brent_change = md.brent_monthly_average().pct_change() * 100
+    r_risk = stt.regression(gpr_change, brent_change)["r"]
+    return {
+        "hl_supply": halves.loc[halves.type == "supply cut", "half_life"].median(),
+        "hl_risk": halves.loc[halves.type == "risk only", "half_life"].median(),
+        "d60_supply": halves.loc[halves.type == "supply cut", "d60"].mean(),
+        "d60_risk": halves.loc[halves.type == "risk only", "d60"].mean(),
+        "chain": chain, "r_risk": r_risk,
+    }
+
+
+changes = calc.add_year_on_year_change(final, "brent_usd_per_barrel").set_index("year")["change_pct"]
+peak = int(highest.year)
+after_peak = changes.loc[peak + 1:]
+falls_after_peak = int((after_peak < 0).sum())
+mil_known = mil.dropna(subset=["global_usd_billion"])
+mil_every_year = bool(mil_known["global_usd_billion"].is_monotonic_increasing)
+f = shock_findings()
+ch = f["chain"]
+
 left, right = st.columns([3, 2])
 with left:
     st.subheader("What the data shows")
+    st.markdown("**From the research PDFs, 2016-2026**")
     st.markdown(
-        """
-- **2022** had the highest annual average in the dataset, the year Russia launched its full-scale invasion of Ukraine.
-- **2020** had the lowest, driven by the COVID-19 demand collapse rather than a war.
-- **2023-2025**: prices fell even though conflicts continued, so a war does not automatically mean higher prices.
-- **2026** (provisional): disruption in the Strait of Hormuz coincided with a sharp rise again.
-- Global military spending rose every year from 2021 to 2025, whether oil prices went up or down.
-        """
+        f"- **{peak}** had the highest annual average (${highest.brent_usd_per_barrel:.2f}): "
+        f"{YEAR_NOTES[peak]['title']}.\n"
+        f"- **{int(lowest.year)}** had the lowest (${lowest.brent_usd_per_barrel:.2f}): "
+        f"{YEAR_NOTES[int(lowest.year)]['title']}, not a war.\n"
+        f"- **After {peak}** the price fell in {falls_after_peak} of the next {len(after_peak)} years even though "
+        "conflicts continued, so a war does not automatically mean higher prices.\n"
+        f"- **2026** (provisional) is {calc.percent_change(price_in(2025), price_in(2026)):+.0f}% above 2025: "
+        f"{YEAR_NOTES[2026]['title'].replace(' (provisional)', '')}.\n"
+        f"- **Military spending** {'rose every year' if mil_every_year else 'mostly rose'} from "
+        f"{int(mil_known.year.min())} to {int(mil_known.year.max())}, whether oil went up or down."
+        .replace("$", "\\$")   # "$" escaped so Streamlit doesn't read it as maths
+    )
+    st.markdown("**From the conflict shock study, 8 events since 1990**")
+    st.markdown(
+        f"- **Supply cuts last, fear fades:** half of a supply-cut spike took a median {f['hl_supply']:.0f} trading "
+        f"days to fade, against {f['hl_risk']:g} for risk-only events; 60 days on, Brent averaged "
+        f"{f['d60_supply']:+.1f}% vs {f['d60_risk']:+.1f}%.\n"
+        f"- **Risk alone barely moves oil:** month to month, geopolitical risk and Brent correlate at only "
+        f"r = {f['r_risk']:.2f}.\n"
+        f"- **The shock shrinks on its way to Indian households:** in the Hormuz crisis Brent rose "
+        f"{ch[pc.BRENT_INR]:+.0f}% in rupees, wholesale fuel {ch[pc.WPI_OIL]:+.0f}%, all wholesale prices "
+        f"{ch[pc.WPI_ALL]:+.1f}% and consumer prices {ch[pc.CPI]:+.1f}%."
     )
 with right:
     st.subheader("Data coverage")
@@ -69,14 +124,17 @@ with right:
         """
 | Dataset | Years |
 |---|---|
-| Annual Brent average | 2016-2025, 2026* |
-| Monthly Brent | 2016-2020 only |
-| Monthly WTI | 2016 only |
-| Global military spending | 2021-2025 |
-| Shipping and supply figures | 2023, 2024, 2026 |
+| Annual Brent average (PDFs) | 2016-2025, 2026* |
+| Monthly Brent (PDFs) | 2016-2020 |
+| Global military spending (PDFs) | 2021-2025 |
+| Daily Brent, WTI, gas (EIA) | 1986-2026 |
+| Markets, currencies, Indian stocks (Yahoo) | from 1985-2017, to 2026 |
+| CPI and bond yields, 8 countries (OECD) | 1989-2026 |
+| India WPI (Office of the Economic Adviser) | Apr 2012 - Apr 2026 |
+| Geopolitical risk index (GPR) | 1985-2026 |
         """
     )
-    st.caption("*Provisional. Full details on the Data & Sources page.")
+    st.caption("*Provisional. Exact date ranges for every series are on the Data & Sources page.")
 
 # ---- Section links ----------------------------------------------------------
 st.subheader("Explore the project")

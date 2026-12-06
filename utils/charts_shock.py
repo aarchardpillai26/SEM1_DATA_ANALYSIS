@@ -182,3 +182,32 @@ def value_heatmap(table, fmt="{:+.1f}%", colorbar_title="% change"):
     fig.update_xaxes(side="top", showline=False)
     fig.update_yaxes(gridcolor="white")
     return fig
+
+
+def stacked_panels(series, colours, y_titles, events_table=None, height=520):
+    """
+    Small multiples: one panel per series, stacked, sharing the time axis. Used instead of a
+    dual-axis chart when two measures have different units (e.g. a risk index and a price).
+    """
+    from plotly.subplots import make_subplots
+    fig = make_subplots(rows=len(series), cols=1, shared_xaxes=True, vertical_spacing=0.06)
+    for i, (name, s) in enumerate(series.items(), start=1):
+        s = s.dropna()
+        fig.add_trace(go.Scatter(x=s.index, y=s.values, mode="lines", name=name,
+                                 line=dict(color=colours[name], width=1.8),
+                                 hovertemplate=f"{name}<br>%{{x|%b %Y}}: %{{y:.1f}}<extra></extra>"),
+                      row=i, col=1)
+        fig.update_yaxes(title_text=y_titles[name], row=i, col=1)
+    if events_table is not None:
+        start = min(s.dropna().index.min() for s in series.values())
+        for row in events_table.itertuples():
+            if row.date < start:
+                continue
+            fig.add_vline(x=row.date, line_color=style.AXIS, line_width=1)
+            fig.add_annotation(x=row.date, y=1, yref="paper", yanchor="bottom", text=row.short_name,
+                               showarrow=False, font=dict(size=10, color=style.INK_SOFT), textangle=-30)
+    fig = _tidy(fig, "", height=height)
+    fig.update_layout(showlegend=False, margin=dict(t=80))
+    fig.update_yaxes(gridcolor=style.GRID, tickfont=dict(color=style.INK_SOFT),
+                     title_font=dict(color=style.INK_SOFT, size=12))
+    return fig
