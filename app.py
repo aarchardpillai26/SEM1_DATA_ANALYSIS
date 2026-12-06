@@ -37,6 +37,7 @@ pages = {
     ],
     "Reference": [
         st.Page("sections/about_data.py", title="Data & Sources", icon=":material/fact_check:"),
+        st.Page("sections/glossary.py", title="Glossary", icon=":material/menu_book:"),
     ],
 }
 

@@ -169,6 +169,8 @@ link_cards([
     ("sections/shock_pass_through.py", "Inflation Pass-Through", ":material/trending_up:", "Lagged regressions and the CPI nowcast model."),
     ("sections/shocklens.py", "ShockLens & Roadmap", ":material/rocket_launch:", "Startup angle, stages, existing apps, team split."),
 ])
+st.page_link("sections/glossary.py", label="New to these terms? The Glossary explains every indicator and key word",
+             icon=":material/menu_book:")
 
 style.source_note(f"Part 1: {style.DOC_A}; {style.DOC_B}. Part 2: EIA/FRED, Yahoo Finance, OECD, GPR index. "
                   "Calculated values are labelled as calculated.")

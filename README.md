@@ -81,6 +81,7 @@ exactly ($71.32 on 27 Feb 2026, $77.24 on 2 Mar 2026).
 | ShockLens & Roadmap | Startup angle, three-stage roadmap, existing apps and the gap, data plan status, team split |
 | **Reference** | |
 | Data & Sources | Source PDFs, coverage gaps, issues found, consistency checks, Part 2 download manifest, CSV downloads |
+| Glossary | Every indicator and key word (101 terms in 7 topics, plus the 8 events), searchable, with how this project calculates each one and the pages that use it |
 
 ## Folder structure
 
