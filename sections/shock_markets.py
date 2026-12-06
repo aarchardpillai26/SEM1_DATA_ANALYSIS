@@ -37,6 +37,24 @@ else:
                ", ".join(f"{a}: no data" for a in avg.index if np.isnan(avg[a])))
 st.caption("USD/INR rising = the rupee weakened. VIX rising = more fear in US stocks.")
 
+# ---- What the event study says across assets (calculated) --------------------------------------
+avg_all, n_all = matrix.mean(), matrix.count()
+enough = avg_all[n_all >= 5].dropna()           # only assets with data for at least 5 events
+same_dir = (np.sign(matrix) == np.sign(avg_all)).sum() / n_all
+if len(enough):
+    steady = same_dir[enough.index].sort_values(ascending=False)
+    with st.container(border=True):
+        st.markdown(f"**What the event study says** (day 0 to +{horizon}, assets with at least 5 events, calculated)")
+        st.markdown(
+            f"- **Biggest average gain:** {enough.idxmax()} ({enough.max():+.1f}%); "
+            f"**biggest average loss:** {enough.idxmin()} ({enough.min():+.1f}%).\n"
+            f"- **Most reliable:** {steady.index[0]} moved the same way as its average in "
+            f"{steady.iloc[0] * 100:.0f}% of events; {steady.index[-1]} only in {steady.iloc[-1] * 100:.0f}%, so its "
+            "average hides moves in both directions.\n"
+            + (f"- **Brent vs gold:** Brent {enough['Brent']:+.1f}%, gold {enough['Gold']:+.1f}% on average."
+               if {"Brent", "Gold"} <= set(enough.index) else "")
+        )
+
 with st.expander("All events x all assets"):
     st.plotly_chart(charts_shock.value_heatmap(matrix), width="stretch", config={"displayModeBar": False})
     same_sign = (np.sign(matrix) == np.sign(matrix.mean())).sum() / matrix.count()
@@ -63,6 +81,14 @@ gd = g.copy()
 for col in ["Day 0 to +5", "Day 0 to +60"]:
     gd[col] = style.as_text(g[col], "{:+.1f}%")
 st.dataframe(gd, hide_index=True, width="stretch", height=style.table_height(gd))
+fell5 = g.dropna(subset=["Day 0 to +5"])
+fell5 = fell5[fell5["Day 0 to +5"] <= 0]["Event"].tolist()
+st.markdown(
+    f"**What this says:** gold rose in the first week after {rose5} of {n5} events and over 60 days after "
+    f"{rose60} of {n60}. "
+    + (f"It did not rise in the first week after {', '.join(fell5)}, so a war does not guarantee a gold rally."
+       if fell5 else "It rose in the first week every time in this sample.")
+)
 st.caption("Gold futures (GC=F) on Yahoo Finance start in August 2000, so 1990 has no data.")
 
 # ---- 3. Silver: gold with a louder speaker ----------------------------------------------------
@@ -105,6 +131,13 @@ st.markdown(
     f"Average day 0 to +20 return: **producers {t['mean_a']:+.1f}%** ({t['n_a']} event-stock pairs) vs "
     f"**oil users {t['mean_b']:+.1f}%** ({t['n_b']}). Welch t-test p = {t['p']:.2f}: {stt.significance_label(t['p'])}."
 )
+stock_avg = ind.mean().dropna().sort_values()
+if len(stock_avg):
+    st.markdown(f"Highest average return: **{stock_avg.index[-1]}** ({stock_avg.iloc[-1]:+.1f}%); lowest: "
+                f"**{stock_avg.index[0]}** ({stock_avg.iloc[0]:+.1f}%)"
+                + (". Every company's average was positive, so the gap between groups matters more than the sign"
+                   if (stock_avg > 0).all() else "")
+                + ". Averages over the events with data for that company (calculated).")
 st.caption("NSE prices from Yahoo Finance (not adjusted for dividends). IndiGo listed in November 2015 and "
            "Oil India in September 2009, so earlier events have no data for them.")
 style.source_note("Yahoo Finance via yfinance; Brent and Henry Hub from EIA via FRED. All returns calculated.")

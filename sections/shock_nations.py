@@ -25,6 +25,23 @@ table = ci.country_table(event_date[choice])
 values = table[["Currency", "Stock index", "CPI", "Bond yield"]]
 st.plotly_chart(charts_shock.diverging_heatmap(values, ci.HURT_SIGN, ci.cell_text(table)),
                 width="stretch", config={"displayModeBar": False})
+
+# ---- What the heatmap says: count the red cells in each group (calculated) ---------------------
+hurt = pd.DataFrame({col: values[col] * sign > 0 for col, sign in ci.HURT_SIGN.items()}).where(values.notna())
+with st.container(border=True):
+    st.markdown(f"**What the heatmap says: {names[choice]}** (calculated)")
+    lines = []
+    for group in ["Importer", "Exporter"]:
+        cells = hurt[table["Group"] == group].stack().dropna()   # only cells with data
+        lines.append(f"**{group}s:** {int(cells.sum())} of {len(cells)} measured changes went the harmful way "
+                     f"({cells.mean() * 100:.0f}%).")
+    stocks = values["Stock index"].dropna()
+    if len(stocks):
+        lines.append(f"**Stocks:** the biggest fall was {stocks.idxmin()} ({stocks.min():+.1f}%), the biggest rise "
+                     f"{stocks.idxmax()} ({stocks.max():+.1f}%).")
+    st.markdown("\n".join(f"- {line}" for line in lines))
+    st.caption("A change counts as harmful when the currency or stock index fell, or inflation or the bond yield "
+               "rose. Cells with no data are not counted.")
 st.caption(
     "Importers: India, Japan, Germany, Turkey. Exporters: Saudi Arabia, Norway, Canada, USA (the deck's grouping). "
     "Red = hurts (currency or stocks fell; inflation or bond yields rose), blue = helps. Colours are scaled within "
@@ -57,6 +74,15 @@ k2.metric("Exporter currencies, mean day 0 to +20", style.pct(t["mean_b"], 2), f
           delta_color="off", border=True)
 k3.metric("Welch t-test", f"t = {t['t']:.2f}, p = {t['p']:.2f}", stt.significance_label(t["p"]),
           delta_color="off", border=True)
+if not np.isnan(t["p"]):
+    worse = "importer" if t["mean_a"] < t["mean_b"] else "exporter"
+    st.markdown(
+        f"**What this says:** on average the **{worse} currencies did worse** "
+        f"({t['mean_a']:+.2f}% vs {t['mean_b']:+.2f}%). "
+        + ("The t-test says a gap this size is unlikely to be chance (p < 0.05)." if t["p"] < 0.05 else
+           f"But p = {t['p']:.2f}, so with this few events the gap could be chance: the deck's idea is "
+           "not proven by this data.")
+    )
 st.caption("Positive = the currency strengthened against the US dollar. — = no data (Yahoo FX history mostly starts "
            "in 2003-2005, so 1990 and 2003 are missing).")
 
@@ -78,6 +104,20 @@ st.plotly_chart(charts_shock.value_heatmap(pivot), width="stretch", config={"dis
 st.caption("Average day 0 to +20 change of the stock indices in each group: Asia = Nifty, Nikkei; Europe = DAX, OBX "
            "(Norway); North America = S&P 500, TSX. Turkey (BIST 100) and Saudi Arabia are left out of this grouping.")
 
+# Check the deck's two guesses against the table (calculated).
+checks = []
+for event_name, guess in [("Russia-Ukraine 2022", "Europe"), ("Hormuz 2026", "Asia")]:
+    if event_name in pivot.index and pivot.loc[event_name].notna().any():
+        row = pivot.loc[event_name].dropna()
+        worst = row.idxmin()
+        checks.append(f"**{event_name}:** the deck guessed {guess}. The weakest stocks were in **{worst}** "
+                      f"({row[worst]:+.1f}%), so the guess is "
+                      f"{'supported' if worst == guess else 'not supported'} by stock prices"
+                      + (", although stocks rose on every continent" if (row > 0).all() else "")
+                      + ". " + ", ".join(f"{c} {v:+.1f}%" for c, v in row.items()) + ".")
+if checks:
+    st.markdown("\n".join(f"- {line}" for line in checks))
+
 st.markdown("**European gas (TTF) vs Brent, day 0 to +20**")
 gas = pd.DataFrame({
     "Event": events["short_name"],
@@ -89,6 +129,14 @@ gas_display = gas.copy()
 for col in gas.columns[1:]:
     gas_display[col] = style.as_text(gas[col], "{:+.1f}%")
 st.dataframe(gas_display, hide_index=True, width="stretch", height=style.table_height(gas_display))
+gas_known = gas.dropna(subset=["Brent", "TTF gas (Europe)"]).set_index("Event")
+if len(gas_known):
+    bigger = gas_known[gas_known["TTF gas (Europe)"].abs() > gas_known["Brent"].abs()]
+    examples = []
+    for event_name, row in bigger.iterrows():
+        examples.append(f"{event_name}: gas {row['TTF gas (Europe)']:+.1f}% vs oil {row['Brent']:+.1f}%")
+    st.markdown(f"**What this says:** European gas moved more than oil in **{len(bigger)} of {len(gas_known)}** "
+                "events with data" + (f" ({'; '.join(examples)})." if examples else "."))
 st.caption("TTF futures on Yahoo Finance start in October 2017, so only 2019, 2022, 2023 and 2026 can be compared.")
 
 # ---- 4. Subsidies can hide the shock ---------------------------------------------------------
@@ -130,6 +178,14 @@ wpi_show = wpi_table.copy()
 for col in wpi_table.columns[2:]:
     wpi_show[col] = style.as_text(wpi_table[col], "{:+.1f}%")
 st.dataframe(wpi_show, hide_index=True, width="stretch", height=style.table_height(wpi_show))
+wpi_lines = []
+for _, r in wpi_table.iterrows():
+    fuel, consumer = r["WPI fuel & power (wholesale)"], r["CPI all items (consumers)"]
+    line = f"- **{r['Shock']}:** wholesale fuel {fuel:+.1f}%, consumer prices {consumer:+.1f}%"
+    if consumer > 0 and fuel > consumer:
+        line += f": the consumer rise was about {fuel / consumer:.0f} times smaller (calculated)"
+    wpi_lines.append(line + ".")
+st.markdown("\n".join(wpi_lines))
 st.caption(
     "Calculated % changes in the index levels. WPI: Office of the Economic Adviser, base 2011-12 (ends April 2026, "
     "so the 2026 window is January to April). CPI: OECD, India, 2015 = 100. A big wholesale fuel rise with a small "

@@ -74,10 +74,10 @@ exactly ($71.32 on 27 Feb 2026, $77.24 on 2 Mar 2026).
 | Impact on India | India's oil story in four calculated numbers, Brent in dollars vs rupees indexed to 2016 (the rupee effect), the rupee, India CPI and bond yield, India after each conflict, Indian stock winners and losers, the report's effects, an import-cost calculator |
 | **Part 2 · Conflict shock study** | |
 | Question & Event Set | Core question, the three layers, event table, data coverage, nominal vs inflation-adjusted Brent |
-| War & Oil Event Study | Event overlay (day 0 = 100), return table, half-life, supply-cut vs risk-only t-test, rolling volatility |
-| Do All Nations Feel It? | Country heatmap, importer vs exporter currencies, continents, TTF gas vs Brent, India vs USA CPI (subsidies) |
-| Markets, Gold & Silver | Asset moves after each event, gold as a haven, silver's beta to gold, Indian stock winners and losers |
-| Inflation Pass-Through | Lagged scatter India vs USA, R² by lag for every country, the CPI nowcast model |
+| War & Oil Event Study | Event overlay (day 0 = 100) with average paths by event type, return table, half-life, supply-cut vs risk-only t-test, rolling volatility; calculated summaries of each section |
+| Do All Nations Feel It? | Country heatmap, importer vs exporter currencies, continents, TTF gas vs Brent, India vs USA CPI and wholesale vs consumer prices (subsidies); calculated checks of the deck's hypotheses |
+| Markets, Gold & Silver | Asset moves after each event, gold as a haven, silver's beta to gold, Indian stock winners and losers; calculated summaries |
+| Inflation Pass-Through | Lagged scatter India vs USA, R² by lag for every country, the CPI nowcast model; calculated summaries of slopes, lags and model coefficients |
 | ShockLens & Roadmap | Startup angle, three-stage roadmap, existing apps and the gap, data plan status, team split |
 | **Reference** | |
 | Data & Sources | Source PDFs, coverage gaps, issues found, consistency checks, Part 2 download manifest, CSV downloads |

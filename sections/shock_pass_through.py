@@ -38,6 +38,16 @@ for col, country in zip((f1, f2), ["India", "USA"]):
     f = fits[country]
     col.metric(f"{country}: slope (pass-through)", f"{f['slope']:.4f}",
                f"R² {f['r2']:.3f} · p = {f['p']:.3f} · n = {f['n']}", delta_color="off", border=True)
+fi, fu = fits["India"], fits["USA"]
+if pd.notna(fi["slope"]) and pd.notna(fu["slope"]):
+    steeper = "India" if fi["slope"] > fu["slope"] else "USA"
+    st.markdown(
+        f"**What this says:** with a {lag}-month lag, a 10% rise in oil goes with inflation "
+        f"**{fi['slope'] * 10:+.2f} points in India** and **{fu['slope'] * 10:+.2f} points in the USA**, so "
+        f"{steeper}'s slope is steeper here. Evidence: India {stt.significance_label(fi['p'])}; "
+        f"USA {stt.significance_label(fu['p'])}. Oil alone explains {fi['r2'] * 100:.1f}% (India) and "
+        f"{fu['r2'] * 100:.1f}% (USA) of the monthly changes. Move the slider to see other lags."
+    )
 st.caption("Slope = percentage-point change in inflation for each 1% change in oil. A 10% oil rise with slope 0.01 "
            "means inflation about 0.1 points higher. R² = share of the month-to-month variation explained by oil alone.")
 
@@ -57,6 +67,29 @@ st.plotly_chart(charts_shock.value_heatmap(heat, fmt="{:.3f}", colorbar_title="R
 show = lags[["Country", "Best lag (months)", "Slope at best lag", "Evidence at best lag", "Months used"]].copy()
 show["Slope at best lag"] = style.as_text(show["Slope at best lag"], "{:.4f}")
 st.dataframe(show, hide_index=True, width="stretch", height=style.table_height(show))
+
+# ---- What the table says (calculated) ----------------------------------------------------
+best_r2 = lags.set_index("Country")[[f"R² lag {k}" for k in range(7)]].max(axis=1)
+with_evidence = lags[lags["Evidence at best lag"].str.startswith(("strong", "evidence"))]
+same_month = lags[lags["Best lag (months)"] == 0]["Country"].tolist()
+later = lags[lags["Best lag (months)"] > 0]
+with st.container(border=True):
+    st.markdown("**What the table says** (calculated)")
+    timing = f"- **Timing:** oil explains the most in the same month in {len(same_month)} of {len(lags)} countries"
+    if same_month:
+        timing += f" ({', '.join(same_month)})"
+    if len(later):
+        later_text = [f"{c} {k}" for c, k in zip(later["Country"], later["Best lag (months)"])]
+        timing += "; in the others the best lag (months) is " + ", ".join(later_text)
+    st.markdown(
+        timing + "."
+        + f"\n- **Strength:** oil explains the most in {best_r2.idxmax()} (R² {best_r2.max():.3f}) and the least in "
+        f"{best_r2.idxmin()} (R² {best_r2.min():.3f}). "
+        f"{len(with_evidence)} of {len(lags)} countries show evidence (p < 0.05) at their best lag."
+        + f"\n- **India:** best lag {int(lags.set_index('Country').loc['India', 'Best lag (months)'])} months, "
+        f"R² {best_r2['India']:.3f}, ranked {int((best_r2 > best_r2['India']).sum()) + 1} of {len(lags)} for how "
+        "much oil explains."
+    )
 st.caption("Regression of the change in CPI inflation in month t on the Brent % change in month t-k, k = 0..6. "
            "Monthly data from 1989 (OECD CPI; Brent from EIA). Low R² values are normal: oil is one of many "
            "things that move inflation.")
@@ -99,6 +132,16 @@ coef = result["coefficients"].rename({
     "inr_chg": "USD/INR % change", "gpr": "GPR index"})
 st.dataframe(pd.DataFrame({"Feature": coef.index, "Coefficient": [f"{v:+.4f}" for v in coef.values]}),
              hide_index=True, width="stretch")
+oil_coefs = coef[[c for c in coef.index if c.startswith("Brent")]]
+own = coef["This month's inflation"]
+top_oil = oil_coefs.abs().idxmax()          # the oil term with the largest effect
+st.markdown(
+    f"**What the model learned:** the biggest input is this month's inflation (coefficient {own:+.3f}): "
+    f"inflation moves slowly. Of the oil terms, **{top_oil.replace('Brent % change, ', '')}** has the largest "
+    f"coefficient ({oil_coefs[top_oil]:+.4f}): a 10% oil rise then adds about {oil_coefs[top_oil] * 10:+.2f} "
+    "points to next month's inflation. GPR and the rupee are measured in different units, so compare only the oil "
+    "terms with each other."
+)
 st.info(
     f"**Nowcast:** with data up to {result['latest_month']:%B %Y} (inflation {result['latest_inflation']:.2f}%), "
     f"the model predicts **{result['nowcast']:.2f}%** for the following month. "

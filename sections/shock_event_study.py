@@ -24,10 +24,24 @@ prices = md.series(asset)
 st.subheader(f"1. Event overlay: {asset}, days -30 to +90")
 windows = {e: es.event_window(prices, events.set_index("event_id").loc[e, "date"]) for e in chosen}
 missing = [names[e] for e, w in windows.items() if w.empty]
-st.plotly_chart(charts_shock.event_overlay(windows, events), width="stretch", config={"displayModeBar": False})
+event_type = dict(zip(events["event_id"], events["type"]))
+show_avg = st.toggle("Show the average path of each event type", value=True)
+fig = charts_shock.event_overlay(windows, events)
+if show_avg:
+    # Average of the indexed lines, day by day, for each event type (calculated).
+    for kind, colour in [("supply cut", style.INK), ("risk only", "#7a7a7a")]:
+        lines = [w.set_index("day")["indexed"] for e, w in windows.items() if not w.empty and event_type[e] == kind]
+        if not lines:
+            continue
+        avg = pd.concat(lines, axis=1).mean(axis=1)
+        fig.add_scatter(x=avg.index, y=avg.values, mode="lines", name=f"Average: {kind} ({len(lines)} events)",
+                        line=dict(color=colour, width=3, dash="dash"),
+                        hovertemplate=f"<b>Average, {kind}</b><br>Day %{{x}}: %{{y:.1f}}<extra></extra>")
+st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 st.caption(
     "Each line is indexed to 100 on day 0, as the deck specifies, so the lines show what happened after the first "
     "trading day. 2022 (blue) and 2026 (orange) are highlighted; other events are grey (hover for names). "
+    "Dashed lines = the average of the events of each type (calculated; on each day, the events with data). "
     + (f"No {asset} data for: {', '.join(missing)}." if missing else "")
 )
 
@@ -50,6 +64,30 @@ for col in display.columns[2:]:
 st.dataframe(display, hide_index=True, width="stretch", height=style.table_height(display))
 st.caption("Calculated % changes in trading days. 'Day -1 to 0' is the reaction on the first trading day itself, "
            "which the indexed chart above starts after. — = no data.")
+
+# ---- What the overlay says (every number calculated from the table above) --------------------
+by_type = table.groupby("Type")[["Day 0 to +5", "Day 0 to +20", "Day 0 to +60"]].mean()
+d20 = table.set_index("Event")["Day 0 to +20"].dropna()
+if len(d20):
+    with st.container(border=True):
+        st.markdown(f"**What the event study says** ({asset}, calculated)")
+        lines = [f"**Direction:** {asset} was higher 20 trading days later in **{(d20 > 0).sum()} of {len(d20)}** "
+                 f"events. Biggest rise: {d20.idxmax()} ({d20.max():+.1f}%); biggest fall: {d20.idxmin()} "
+                 f"({d20.min():+.1f}%)."]
+        if {"supply cut", "risk only"} <= set(by_type.index):
+            s, r = by_type.loc["supply cut"], by_type.loc["risk only"]
+            lines.append(
+                f"**Type matters:** after a supply cut the average change was {s['Day 0 to +5']:+.1f}% after 5 days, "
+                f"{s['Day 0 to +20']:+.1f}% after 20 and {s['Day 0 to +60']:+.1f}% after 60. After a risk-only "
+                f"event: {r['Day 0 to +5']:+.1f}%, {r['Day 0 to +20']:+.1f}% and {r['Day 0 to +60']:+.1f}%."
+            )
+            risk_up = table[(table["Type"] == "risk only") & (table["Day 0 to +20"] > 0)]
+            lines.append(
+                "**Fear alone did not lift prices:** "
+                + (f"no risk-only event had {asset} higher after 20 days." if risk_up.empty else
+                   f"only {', '.join(risk_up['Event'])} among the risk-only events had {asset} higher after 20 days.")
+            )
+        st.markdown("\n".join(f"- {line}" for line in lines))
 
 # ---- 2. Spike vs sustained shock: half-life ----------------------------------------------
 st.subheader("2. Spike vs sustained shock: how fast did the jump fade?")
@@ -85,6 +123,24 @@ k3.metric("Mean day 0 to +60 change: supply cut vs risk only",
           f"{test['mean_a']:+.1f}% vs {test['mean_b']:+.1f}%" if not np.isnan(test["mean_a"]) else "—",
           f"Welch t-test p = {test['p']:.2f}" if not np.isnan(test["p"]) else "not enough data",
           delta_color="off", border=True)
+quick = spikes[spikes["Half-life (trading days)"] <= 5]
+lasting = spikes[spikes["Half-life (trading days)"] > 20]
+no_rise = hl[hl["Half-life (trading days)"].isna()]
+story = []
+if len(lasting):
+    named = [f"{name} ({days:.0f} days)" for name, days in zip(lasting["Event"], lasting["Half-life (trading days)"])]
+    story.append(f"**Sustained:** {', '.join(named)} took "
+                 f"more than 20 trading days to give back half the jump; all were "
+                 f"{'supply cuts' if (lasting['Type'] == 'supply cut').all() else 'a mix of types'}.")
+if len(quick):
+    story.append(f"**Spikes:** {', '.join(quick['Event'])} gave back half the jump within 5 trading days"
+                 + (f", including the supply cuts {', '.join(quick[quick['Type'] == 'supply cut']['Event'])}: "
+                    "being a supply cut did not by itself make the rise last."
+                    if (quick["Type"] == "supply cut").any() else "."))
+if len(no_rise):
+    story.append(f"**No spike at all:** {', '.join(no_rise['Event'])} ({'; '.join(no_rise['Result'])}).")
+if story:
+    st.markdown("\n".join(f"- {line}" for line in story))
 st.caption(
     "With at most 8 events, a t-test has very little power: a large p-value means 'not proven', not 'no difference'. "
     "Read the individual events in the table as case studies."
@@ -122,6 +178,19 @@ for e in chosen:
     })
 vt = pd.DataFrame(vrows)
 if not vt.empty:
+    # Story first, from the numbers (before they are turned into text for the table).
+    known = vt.dropna(subset=["Vol 30 days before", "Vol 30 days after"])
+    building = known[known["Vol on day -1"] > known["Vol 30 days before"] * 1.2]
+    rose_after = known[known["Vol 30 days after"] > known["Vol on day -1"] * 1.2]
+    if len(known):
+        st.markdown(
+            f"- **Before:** volatility was already at least 20% higher on day -1 than 30 days earlier in "
+            f"**{len(building)} of {len(known)}** events"
+            + (f" ({', '.join(building['Event'])}): risk was building before the news." if len(building) else ".")
+            + f"\n- **After:** it was at least 20% higher 30 days after the event than on day -1 in "
+            f"**{len(rose_after)} of {len(known)}**"
+            + (f" ({', '.join(rose_after['Event'])})." if len(rose_after) else ".")
+        )
     for col in ["Vol 30 days before", "Vol on day -1", "Vol 30 days after"]:
         vt[col] = style.as_text(vt[col], "{:.0f}%")
     for col in ["Avg |return| 60d before", "Avg |return| 60d after"]:
