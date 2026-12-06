@@ -52,6 +52,29 @@ INDIA_STOCKS = {
     "IndiGo": "Airline", "Asian Paints": "Paint maker",
 }
 
+# NSE sector indices (Yahoo Finance; most start in 2011). Nifty 50 is the benchmark they are compared with.
+SECTOR_INDICES = ["Nifty Energy", "Nifty PSE", "Nifty Metal", "Nifty Infra", "Nifty Pharma", "Nifty IT",
+                  "Nifty FMCG", "Nifty Consumption", "Nifty Auto", "Nifty Bank", "Nifty PSU Bank",
+                  "Nifty Financial Services", "Nifty Realty"]
+
+# Company groups for the India page. Each group's return = simple average of its companies that have data
+# (an equal-weight basket made by this project, NOT an official NSE index).
+INDIA_GROUPS = {
+    "Private refiner (Reliance)": ["Reliance"],
+    "Government oil marketers": ["IOC", "BPCL", "HPCL"],
+    "Government standalone refiners": ["MRPL", "Chennai Petroleum"],
+    "Oil & gas producers": ["ONGC", "Oil India"],
+    "Gas companies": ["GAIL", "Petronet LNG"],
+    "Defence": ["HAL", "BEL", "Bharat Dynamics", "Mazagon Dock", "BEML", "Cochin Shipyard"],
+    "Shipping": ["Shipping Corporation", "GE Shipping"],
+    "Airlines": ["IndiGo", "SpiceJet"],
+    "Oil-based inputs (paints, adhesives, tyres)": ["Asian Paints", "Pidilite", "Apollo Tyres"],
+    "Cars": ["Maruti Suzuki"],
+}
+
+# SpiceJet began flying in May 2005; before that the same listed company was not an airline.
+SPICEJET_AIRLINE_FROM = "2005-05-23"
+
 
 @st.cache_data
 def events():
@@ -61,10 +84,16 @@ def events():
 
 @st.cache_data
 def daily():
-    """One table of daily prices: FRED energy spot prices + Yahoo Finance markets."""
+    """One table of daily prices: FRED energy spot prices + Yahoo Finance markets + NSE sectors and companies."""
     energy = pd.read_csv(RAW / "energy_daily_fred.csv", parse_dates=["date"], index_col="date")
     markets = pd.read_csv(RAW / "market_daily.csv", parse_dates=["date"], index_col="date")
-    table = energy.join(markets, how="outer").sort_index()
+    table = energy.join(markets, how="outer")
+    sectors_file = RAW / "india_sectors_daily.csv"
+    if sectors_file.exists():
+        sectors = pd.read_csv(sectors_file, parse_dates=["date"], index_col="date")
+        table = table.join(sectors, how="outer").sort_index()
+        table.loc[:SPICEJET_AIRLINE_FROM, "SpiceJet"] = float("nan")
+    table = table.sort_index()
     # A price of zero or below can't be used for returns (e.g. data glitches); treat as missing.
     return table.where(table > 0)
 

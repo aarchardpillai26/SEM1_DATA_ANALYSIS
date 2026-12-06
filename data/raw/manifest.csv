@@ -55,3 +55,33 @@ India wpi_mineral_oils_2011_12,Office of the Economic Adviser (OEA),https://eain
 India wpi_all_2022_23,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_2223/wpi_monthly_index_202611.xlsx,2023-04-01,2026-10-01,43,2026-12-06
 India wpi_fuel_power_2022_23,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_2223/wpi_monthly_index_202611.xlsx,2023-04-01,2026-10-01,43,2026-12-06
 India wpi_mineral_oils_2022_23,Office of the Economic Adviser (OEA),https://eaindustry.nic.in/indx_download_2223/wpi_monthly_index_202611.xlsx,2023-04-01,2026-10-01,43,2026-12-06
+Nifty Energy,Yahoo Finance (yfinance),^CNXENERGY,2011-01-31,2026-12-04,3887,2026-12-06
+Nifty Auto,Yahoo Finance (yfinance),^CNXAUTO,2011-07-12,2026-12-04,3775,2026-12-06
+Nifty FMCG,Yahoo Finance (yfinance),^CNXFMCG,2011-01-31,2026-12-04,3886,2026-12-06
+Nifty IT,Yahoo Finance (yfinance),^CNXIT,2007-09-17,2026-12-04,4729,2026-12-06
+Nifty Bank,Yahoo Finance (yfinance),^NSEBANK,2007-09-17,2026-12-04,4729,2026-12-06
+Nifty Pharma,Yahoo Finance (yfinance),^CNXPHARMA,2011-01-31,2026-12-04,3901,2026-12-06
+Nifty Metal,Yahoo Finance (yfinance),^CNXMETAL,2011-07-12,2026-12-04,3775,2026-12-06
+Nifty Infra,Yahoo Finance (yfinance),^CNXINFRA,2010-07-19,2026-12-04,4022,2026-12-06
+Nifty Realty,Yahoo Finance (yfinance),^CNXREALTY,2010-07-19,2026-12-04,4022,2026-12-06
+Nifty PSE,Yahoo Finance (yfinance),^CNXPSE,2011-01-31,2026-12-04,3887,2026-12-06
+Nifty PSU Bank,Yahoo Finance (yfinance),^CNXPSUBANK,2011-01-31,2026-12-04,3887,2026-12-06
+Nifty Consumption,Yahoo Finance (yfinance),^CNXCONSUM,2011-07-12,2026-12-04,3773,2026-12-06
+Nifty Financial Services,Yahoo Finance (yfinance),NIFTY_FIN_SERVICE.NS,2011-09-07,2026-12-04,3736,2026-12-06
+Reliance,Yahoo Finance (yfinance),RELIANCE.NS,1996-01-01,2026-12-04,7758,2026-12-06
+MRPL,Yahoo Finance (yfinance),MRPL.NS,1996-01-01,2026-12-04,7758,2026-12-06
+Chennai Petroleum,Yahoo Finance (yfinance),CHENNPETRO.NS,2002-07-01,2026-12-04,6063,2026-12-06
+GAIL,Yahoo Finance (yfinance),GAIL.NS,1997-04-02,2026-12-04,7431,2026-12-06
+Petronet LNG,Yahoo Finance (yfinance),PETRONET.NS,2004-03-26,2026-12-04,5612,2026-12-06
+HAL,Yahoo Finance (yfinance),HAL.NS,2018-04-02,2026-12-04,2144,2026-12-06
+BEL,Yahoo Finance (yfinance),BEL.NS,2002-07-01,2026-12-04,6063,2026-12-06
+Bharat Dynamics,Yahoo Finance (yfinance),BDL.NS,2018-03-23,2026-12-04,2148,2026-12-06
+Mazagon Dock,Yahoo Finance (yfinance),MAZDOCK.NS,2020-10-12,2026-12-04,1521,2026-12-06
+BEML,Yahoo Finance (yfinance),BEML.NS,2002-07-01,2026-12-04,6063,2026-12-06
+Cochin Shipyard,Yahoo Finance (yfinance),COCHINSHIP.NS,2017-08-11,2026-12-04,2300,2026-12-06
+Shipping Corporation,Yahoo Finance (yfinance),SCI.NS,2002-07-01,2026-12-04,6063,2026-12-06
+GE Shipping,Yahoo Finance (yfinance),GESHIP.NS,2002-07-01,2026-12-04,6066,2026-12-06
+SpiceJet,Yahoo Finance (yfinance),SPICEJET.BO,1995-05-02,2026-12-04,7935,2026-12-06
+Pidilite,Yahoo Finance (yfinance),PIDILITIND.NS,2002-07-01,2026-12-04,6063,2026-12-06
+Apollo Tyres,Yahoo Finance (yfinance),APOLLOTYRE.NS,2002-01-01,2026-12-04,6195,2026-12-06
+Maruti Suzuki,Yahoo Finance (yfinance),MARUTI.NS,2003-07-09,2026-12-04,5799,2026-12-06

@@ -110,6 +110,30 @@ def signed_bars(labels, values, hover_note="", height=None, counts=None):
     return fig
 
 
+def beta_bars(labels, betas, p_values):
+    """
+    Horizontal bars of regression slopes (betas). Positive in orange, negative in blue, as in signed_bars;
+    a bar is pale when p >= 0.05 (the slope could be zero).
+    """
+    labels, betas, p_values = list(labels), list(betas), list(p_values)
+    colours = [(style.ORANGE if b >= 0 else style.BLUE) for b in betas]
+    opacity = [1.0 if p < 0.05 else 0.35 for p in p_values]
+    fig = go.Figure(go.Bar(
+        x=betas, y=labels, orientation="h",
+        marker=dict(color=colours, opacity=opacity, cornerradius=4),
+        text=[f"{b:+.3f}" for b in betas], textposition="outside", textfont=dict(size=11, color=style.INK_SOFT),
+        customdata=p_values,
+        hovertemplate="%{y}: oil beta %{x:+.3f} (p = %{customdata:.3f})<extra></extra>",
+    ))
+    fig.add_vline(x=0, line_color=style.AXIS, line_width=1)
+    span = max(abs(min(betas)), abs(max(betas))) * 1.4
+    fig.update_xaxes(range=[-span, span], title="Oil beta (weekly)", title_font=dict(color=style.INK_SOFT),
+                     showgrid=True, gridcolor=style.GRID)
+    fig = _tidy(fig, "", height=max(260, 30 * len(labels) + 80))
+    fig.update_yaxes(autorange="reversed", gridcolor="white")
+    return fig
+
+
 def lag_scatter(points, fits, x_title, y_title):
     """
     points : dict country -> DataFrame(x, y, date)
@@ -190,7 +214,11 @@ def stacked_panels(series, colours, y_titles, events_table=None, height=520):
     dual-axis chart when two measures have different units (e.g. a risk index and a price).
     """
     from plotly.subplots import make_subplots
-    fig = make_subplots(rows=len(series), cols=1, shared_xaxes=True, vertical_spacing=0.06)
+    # Each panel gets its name and unit as a small title at its top-left corner.
+    titles = [f"{name} ({y_titles[name]})" if y_titles[name] not in name else name for name in series]
+    fig = make_subplots(rows=len(series), cols=1, shared_xaxes=True, vertical_spacing=0.08, subplot_titles=titles)
+    for title in fig.layout.annotations:
+        title.update(x=0, xanchor="left", font=dict(size=12, color=style.INK))
     for i, (name, s) in enumerate(series.items(), start=1):
         s = s.dropna()
         fig.add_trace(go.Scatter(x=s.index, y=s.values, mode="lines", name=name,
@@ -204,10 +232,10 @@ def stacked_panels(series, colours, y_titles, events_table=None, height=520):
             if row.date < start:
                 continue
             fig.add_vline(x=row.date, line_color=style.AXIS, line_width=1)
-            fig.add_annotation(x=row.date, y=1, yref="paper", yanchor="bottom", text=row.short_name,
+            fig.add_annotation(x=row.date, y=1, yref="paper", yanchor="bottom", yshift=18, text=row.short_name,
                                showarrow=False, font=dict(size=10, color=style.INK_SOFT), textangle=-30)
     fig = _tidy(fig, "", height=height)
-    fig.update_layout(showlegend=False, margin=dict(t=80))
+    fig.update_layout(showlegend=False, margin=dict(t=110))
     fig.update_yaxes(gridcolor=style.GRID, tickfont=dict(color=style.INK_SOFT),
                      title_font=dict(color=style.INK_SOFT, size=12))
     return fig

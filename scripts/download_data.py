@@ -144,9 +144,32 @@ YAHOO = {
 }
 
 
-def download_yahoo():
+# NSE sector indices and extra Indian companies for the Impact on India page.
+# The Nifty India Defence and Nifty Oil & Gas indices are not on Yahoo Finance, so the page builds its own
+# equal-weight baskets from the companies below.
+INDIA_SECTORS = {
+    # NSE sector indices
+    "Nifty Energy": "^CNXENERGY", "Nifty Auto": "^CNXAUTO", "Nifty FMCG": "^CNXFMCG", "Nifty IT": "^CNXIT",
+    "Nifty Bank": "^NSEBANK", "Nifty Pharma": "^CNXPHARMA", "Nifty Metal": "^CNXMETAL", "Nifty Infra": "^CNXINFRA",
+    "Nifty Realty": "^CNXREALTY", "Nifty PSE": "^CNXPSE", "Nifty PSU Bank": "^CNXPSUBANK",
+    "Nifty Consumption": "^CNXCONSUM", "Nifty Financial Services": "NIFTY_FIN_SERVICE.NS",
+    # refiners and gas
+    "Reliance": "RELIANCE.NS", "MRPL": "MRPL.NS", "Chennai Petroleum": "CHENNPETRO.NS",
+    "GAIL": "GAIL.NS", "Petronet LNG": "PETRONET.NS",
+    # defence
+    "HAL": "HAL.NS", "BEL": "BEL.NS", "Bharat Dynamics": "BDL.NS", "Mazagon Dock": "MAZDOCK.NS",
+    "BEML": "BEML.NS", "Cochin Shipyard": "COCHINSHIP.NS",
+    # shipping
+    "Shipping Corporation": "SCI.NS", "GE Shipping": "GESHIP.NS",
+    # oil users
+    "SpiceJet": "SPICEJET.BO", "Pidilite": "PIDILITIND.NS", "Apollo Tyres": "APOLLOTYRE.NS", "Maruti Suzuki": "MARUTI.NS",
+}
+
+
+def yahoo_closes(tickers):
+    """Daily closing prices from Yahoo Finance for {name: ticker}. Failed tickers are reported and left out."""
     closes = {}
-    for name, ticker in YAHOO.items():
+    for name, ticker in tickers.items():
         for attempt in range(3):
             try:
                 history = yf.Ticker(ticker).history(start="1985-01-01", auto_adjust=False, timeout=60)
@@ -160,7 +183,15 @@ def download_yahoo():
                 if attempt == 2:
                     print(f"  Yahoo {ticker:<14} FAILED: {error}")
                 time.sleep(3)
-    pd.DataFrame(closes).sort_index().to_csv(RAW / "market_daily.csv", index_label="date")
+    return pd.DataFrame(closes).sort_index()
+
+
+def download_yahoo():
+    yahoo_closes(YAHOO).to_csv(RAW / "market_daily.csv", index_label="date")
+
+
+def download_india_sectors():
+    yahoo_closes(INDIA_SECTORS).to_csv(RAW / "india_sectors_daily.csv", index_label="date")
 
 
 # ---------------------------------------------------------------------------
@@ -260,6 +291,12 @@ if __name__ == "__main__":
         download_india_prices()
         save_manifest()
         sys.exit()
+    # "python scripts/download_data.py sectors" refreshes only the NSE sector indices and extra Indian companies.
+    if sys.argv[1:] == ["sectors"]:
+        print("NSE sector indices and Indian companies")
+        download_india_sectors()
+        save_manifest()
+        sys.exit()
     print("FRED daily energy prices")
     download_fred(FRED_DAILY, "energy_daily_fred.csv")
     print("FRED monthly US CPI")
@@ -268,6 +305,8 @@ if __name__ == "__main__":
     download_oecd()
     print("Yahoo Finance markets")
     download_yahoo()
+    print("NSE sector indices and Indian companies")
+    download_india_sectors()
     print("Geopolitical risk index")
     download_gpr()
     print("India CPI and WPI")

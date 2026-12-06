@@ -71,7 +71,7 @@ exactly ($71.32 on 27 Feb 2026, $77.24 on 2 Mar 2026).
 | Year Explorer | Click a year: a calculated "in context" story (rank, high/low, biggest monthly move and its event, what happened to Indian prices), events, a monthly chart for every year (PDFs for 2016–2020, EIA after), and how India's prices followed |
 | Geopolitical Timeline | Filterable event timeline, year-by-year issue vs price with a calculated summary, geopolitical risk (GPR) vs Brent since 1987 as small multiples with the biggest risk jumps, prices around dated events |
 | Economic Impact | Military spending with a calculated story, oil vs military (indexed), Red Sea shipping and what oil actually did, 2022 vs 2026 from lost barrels to Indian prices, who pays with a winners-and-losers chart |
-| Impact on India | India's oil story in four calculated numbers, Brent in dollars vs rupees indexed to 2016 (the rupee effect), the rupee, India CPI and bond yield, India after each conflict, Indian stock winners and losers, the report's effects, an import-cost calculator |
+| Impact on India | India's oil story in four calculated numbers, Brent in dollars vs rupees indexed to 2016 (the rupee effect), the rupee, India CPI and bond yield, how Brent, the dollar and the rupee are linked (normal months vs war shocks), India after each conflict, NSE sector indices vs the Nifty 50, refiners (Reliance vs government oil marketers vs standalone refiners), a defence basket, weekly oil betas, IT and the rupee, the report's effects, an import-cost calculator |
 | **Part 2 · Conflict shock study** | |
 | Question & Event Set | Core question, the three layers, event table, data coverage, nominal vs inflation-adjusted Brent |
 | War & Oil Event Study | Event overlay (day 0 = 100) with average paths by event type, return table, half-life, supply-cut vs risk-only t-test, rolling volatility; calculated summaries of each section |
@@ -118,7 +118,7 @@ records its PDF page.
 |---|---|
 | [FRED](https://fred.stlouisfed.org/) (EIA data) | Daily Brent (DCOILBRENTEU), WTI (DCOILWTICO), Henry Hub gas (DHHNGSP); US CPI index (CPIAUCSL) |
 | [OECD Data API](https://data-explorer.oecd.org/) | Monthly CPI inflation and 10-year government bond yields by country |
-| Yahoo Finance via `yfinance` | Futures, gold, silver, stock indices, VIX, India VIX, currencies, NSE stocks |
+| Yahoo Finance via `yfinance` | Futures, gold, silver, stock indices, VIX, India VIX, currencies, NSE stocks, 13 NSE sector indices (from 2011), refiner, gas, defence, shipping and oil-user companies (`python scripts/download_data.py sectors`) |
 | [Geopolitical Risk index](https://www.matteoiacoviello.com/gpr.htm) (Caldara & Iacoviello) | Monthly GPR index |
 | [Office of the Economic Adviser](https://eaindustry.nic.in/) | India Wholesale Price Index (WPI): all commodities, fuel & power, mineral oils; base 2011-12 and base 2022-23 |
 | [OECD Data API](https://data-explorer.oecd.org/) | India CPI index level (2015 = 100) |

@@ -131,6 +131,7 @@ with right:
 | Markets, currencies, Indian stocks (Yahoo) | from 1985-2017, to 2026 |
 | CPI and bond yields, 8 countries (OECD) | 1989-2026 |
 | India WPI (Office of the Economic Adviser) | Apr 2012 - Apr 2026 |
+| NSE sector indices, Indian companies (Yahoo) | 2011-2026; companies from 1996-2020 |
 | Geopolitical risk index (GPR) | 1985-2026 |
         """
     )
@@ -156,7 +157,7 @@ link_cards([
     ("sections/year_explorer.py", "Year Explorer", ":material/calendar_month:", "Click any year for its prices, events and statistics."),
     ("sections/timeline.py", "Geopolitical Timeline", ":material/timeline:", "Events from 2016 to 2026 alongside the price."),
     ("sections/economic_impact.py", "Economic Impact", ":material/payments:", "Military spending, shipping disruption and who pays."),
-    ("sections/india_impact.py", "Impact on India", ":material/flag:", "How price changes affect an oil-importing country."),
+    ("sections/india_impact.py", "Impact on India", ":material/flag:", "Oil, the rupee, sectors, refiners and defence stocks."),
     ("sections/about_data.py", "Data & Sources", ":material/fact_check:", "Where every number comes from, and known gaps."),
 ])
 st.markdown("**Part 2 · Conflict shock study** (8 events from 1990 to 2026, daily market data)")

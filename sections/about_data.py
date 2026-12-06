@@ -101,6 +101,7 @@ st.markdown(
 - **Event dates** come from standard references; the 2026 date (28 Feb 2026) is from the US Congressional Research
   Service. As a check, the downloaded Brent price matches the CRS figures exactly: $71.32 on 27 Feb 2026 and $77.24
   on 2 Mar 2026.
+- **Nifty India Defence and Nifty Oil & Gas** indices are not available from Yahoo Finance, so the Impact on India page uses equal-weight company baskets made by this project instead. SpiceJet prices before May 2005 are left out (it was not yet an airline).
 - Yahoo Finance is an unofficial source; prices are cached so results can be reproduced.
     """
 )

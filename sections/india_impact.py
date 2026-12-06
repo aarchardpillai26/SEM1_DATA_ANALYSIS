@@ -7,12 +7,13 @@ The two research PDFs have no India-specific numbers, so this page combines
 plus the report's illustrative import-cost calculator.
 """
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 
 from content.impact_notes import INDIA_EFFECTS, INDIA_FACTS
 from utils import calculations as calc
-from utils import charts_shock, country_impact as ci, data_loader, event_study as es
+from utils import charts_shock, country_impact as ci, data_loader, event_study as es, india_markets as im
 from utils import market_data as md, price_chain as pc, stats_tests as stt, style
 from utils import year_story as ys
 
@@ -55,13 +56,9 @@ lags = stt.lag_table(oil_change, cpi_india.diff())
 best = lags.loc[lags["r2"].idxmax()]
 hormuz = events.set_index("event_id").loc["hormuz_2026"]
 chain, chain_start, chain_end = pc.shock_chain(hormuz["date"])
-stocks = pd.DataFrame({
-    f"{name} ({kind})": [es.window_return(md.series(name), d, 0, 20) for d in events["date"]]
-    for name, kind in md.INDIA_STOCKS.items()
-}, index=events["short_name"])
-producers_cols = [c for c in stocks.columns if "(Producer)" in c]
-buyers_cols = [c for c in stocks.columns if "(Producer)" not in c]
-h = stocks.loc[hormuz["short_name"]]
+groups_hormuz = im.group_returns()[0].loc[hormuz["short_name"]]      # company groups, day 0 to +20
+nifty_hormuz = es.window_return(md.series(im.BENCHMARK), hormuz["date"], 0, 20)
+reliance_h, omc_h = groups_hormuz["Private refiner (Reliance)"], groups_hormuz["Government oil marketers"]
 
 st.subheader("India's oil story in four numbers")
 n1, n2, n3, n4 = st.columns(4)
@@ -74,16 +71,17 @@ n2.metric(f"Hormuz 2026: oil in rupees → consumer prices", f"{chain[pc.BRENT_I
 n3.metric("Oil reaches inflation after", f"{int(best['lag_months'])} months",
           f"+10% oil ≈ {best['slope'] * 10:+.2f} pts inflation", delta_color="off", border=True,
           help=f"Lagged regression over {int(best['n'])} months; R² = {best['r2']:.3f}.")
-n4.metric("Hormuz 2026: oil buyers' shares", f"{h[buyers_cols].mean():+.1f}%",
-          f"producers {h[producers_cols].mean():+.1f}%", delta_color="off", border=True,
-          help="Average share-price change over the 20 trading days after day 0. Buyers = oil marketers, IndiGo, "
-               "Asian Paints; producers = ONGC, Oil India.")
+n4.metric("Hormuz 2026: Reliance vs government oil marketers", f"{reliance_h:+.1f}% vs {omc_h:+.1f}%",
+          f"Nifty 50 {nifty_hormuz:+.1f}%", delta_color="off", border=True,
+          help="Share-price change over the 20 trading days after day 0. Government oil marketers = average of IOC, "
+               "BPCL and HPCL. See section 7.")
 st.markdown(
     f"**The story:** India pays for oil in dollars, so a weaker rupee ({growth['Rupees per US$']:+.0f}% more rupees per "
     f"dollar, {first_year} to {last_year}) makes every barrel dearer. When a war cuts supply, the rupee price of oil "
     f"jumps; wholesale fuel follows most closely after {oil_lag} month{'s' if oil_lag != 1 else ''}, consumer inflation "
-    f"after {int(best['lag_months'])} and only a little. After Hormuz, companies that buy oil fell "
-    f"{h[buyers_cols].mean():+.1f}% while producers moved {h[producers_cols].mean():+.1f}%."
+    f"after {int(best['lag_months'])} and only a little. On the stock market the same shock splits India's oil "
+    f"companies: after Hormuz, Reliance moved {reliance_h:+.1f}% while the government oil marketers moved "
+    f"{omc_h:+.1f}% (Nifty 50 {nifty_hormuz:+.1f}%)."
 )
 
 # ---- 1. Today -------------------------------------------------------------------------
@@ -157,8 +155,118 @@ st.caption(
     "averages printed in the PDFs (used on the Part 1 pages). — = no data."
 )
 
-# ---- 3. Around each conflict ---------------------------------------------------------------------
-st.subheader("3. What happened in India after each conflict")
+# ---- 3. Brent, the dollar and the rupee ---------------------------------------------------------------
+st.subheader("3. Oil, the dollar and the rupee: how are they linked?")
+st.markdown(
+    "Brent in rupees = **Brent in dollars × rupees per dollar**. So the rupee price of oil has two parts: the oil "
+    "price itself and the exchange rate. The three panels show them month by month. Rupees per dollar going **up** "
+    "means the rupee got **weaker**."
+)
+panels = {
+    "Brent (US$ per barrel)": brent_usd.resample("MS").mean(),
+    "Rupees per US$": usd_inr.resample("MS").mean(),
+    "Brent (₹ per barrel)": brent_inr.resample("MS").mean(),
+}
+panels = {name: s.loc["2004-01":] for name, s in panels.items()}
+st.plotly_chart(
+    charts_shock.stacked_panels(
+        panels,
+        colours=dict(zip(panels, [style.BLUE, "#4a5568", style.ORANGE])),
+        y_titles=dict(zip(panels, ["US$ per barrel", "₹", "₹ per barrel"])),
+        events_table=events, height=600),
+    width="stretch", config={"displayModeBar": False},
+)
+st.caption("Monthly averages of daily prices, from January 2004 (the Yahoo rupee series starts in December 2003). "
+           "Brent: EIA via FRED. USD/INR: Yahoo Finance. Brent in rupees: calculated.")
+
+link = im.rupee_oil_monthly()
+same_month = stt.regression(link["Brent % change"], link["USD/INR % change"])
+big_up = link[link["Brent % change"] > 10]["USD/INR % change"]
+big_down = link[link["Brent % change"] < -10]["USD/INR % change"]
+r1, r2, r3 = st.columns(3)
+r1.metric("Normal months: +10% oil → rupees per US$", f"{same_month['slope'] * 10:+.2f}%",
+          f"r = {same_month['r']:.2f} · {same_month['n']} months", delta_color="off", border=True,
+          help="Slope of a regression of the monthly % change in USD/INR on the monthly % change in Brent, "
+               "same month, since 2004. Negative = the rupee tended to get slightly stronger when oil rose.")
+r2.metric(f"Months when oil rose more than 10% ({len(big_up)})", f"{big_up.mean():+.2f}%",
+          "average change in rupees per US$", delta_color="off", border=True)
+r3.metric(f"Months when oil fell more than 10% ({len(big_down)})", f"{big_down.mean():+.2f}%",
+          "average change in rupees per US$", delta_color="off", border=True)
+
+# Rolling correlation: does the link change over time?
+rolling = link["Brent % change"].rolling(36).corr(link["USD/INR % change"]).dropna()
+fig = charts_shock.line_chart(rolling.to_frame("Correlation"), ["Correlation"], [style.BLUE],
+                              "Correlation, last 36 months", height=320)
+fig.add_hline(y=0, line_color=style.AXIS, line_width=1)
+fig = charts_shock.add_event_markers(fig, events, start=rolling.index[0])
+st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+st.caption("Correlation of the monthly % changes of Brent and USD/INR over the previous 36 months (calculated). "
+           "Above 0 = oil rising went with a weaker rupee; below 0 = oil rising went with a stronger rupee.")
+
+# Each event: how much of the rupee oil price change came from the rupee?
+split_rows = []
+for e in events.itertuples():
+    oil = es.window_return(brent_usd, e.date, 0, 20)
+    fx = es.window_return(usd_inr, e.date, 0, 20)
+    if pd.isna(oil) or pd.isna(fx):
+        continue
+    total, share = im.split_rupee_effect(oil, fx)
+    split_rows.append({"Event": e.short_name, "Brent in US$": oil, "Rupees per US$": fx, "Brent in ₹": total,
+                       "Share of the ₹ change from the rupee": share})
+split = pd.DataFrame(split_rows)
+split_show = split[["Event"]].copy()
+for col in split.columns[1:]:
+    split_show[col] = style.as_text(split[col], "{:+.1f}%" if "Share" not in col else "{:.0f}%")
+st.dataframe(split_show, hide_index=True, width="stretch", height=style.table_height(split_show))
+st.caption("Day 0 to +20 trading days. Brent in ₹ = (1 + Brent change) × (1 + rupee change) − 1. The share uses "
+           "logarithms, which add up: log(1 + rupee change) ÷ log(1 + ₹ change). Not shown when the ₹ change is "
+           "below 0.5%.")
+
+oil_jumps = split[split["Brent in US$"] > 10]
+weaker = oil_jumps[oil_jumps["Rupees per US$"] > 0]
+latest_corr = rolling.iloc[-1]
+with st.container(border=True):
+    st.markdown("**What the link says** (calculated)")
+    normal = (f"- **Normal months:** since 2004, a 10% oil rise in a month went with rupees per dollar changing "
+              f"{same_month['slope'] * 10:+.2f}% in the same month "
+              f"({'a slightly stronger' if same_month['slope'] < 0 else 'a slightly weaker'} rupee; "
+              f"{stt.significance_label(same_month['p'])}). Rupees per dollar changed {big_up.mean():+.2f}% on "
+              f"average in the {len(big_up)} months when oil rose more than 10%, and {big_down.mean():+.2f}% in the "
+              f"{len(big_down)} months when it fell more than 10%.")
+    if same_month["slope"] < 0 and big_down.mean() > big_up.mean():
+        normal += " So in ordinary times a big oil rise did **not** usually come with a weaker rupee."
+    st.markdown(normal)
+    st.markdown(
+        f"- **In war shocks it is different.** In the {len(oil_jumps)} events where Brent rose more than 10% in "
+        f"20 days, the rupee weakened in **{len(weaker)}** ({', '.join(weaker['Event'])})"
+        + ": India paid twice, for dearer oil and with a weaker currency."
+        if len(oil_jumps) else "- No event with an oil rise above 10% and rupee data."
+    )
+    st.markdown(
+        f"- **The link has changed over time:** the 36-month correlation was {rolling.min():+.2f} at its lowest "
+        f"({rolling.idxmin():%b %Y}) and is {latest_corr:+.2f} now ({rolling.index[-1]:%b %Y}), "
+        + ("so recently a rising oil price has gone with a weaker rupee." if latest_corr > 0.2 else
+           "so recently the two have moved mostly independently." if latest_corr > -0.2 else
+           "so recently a rising oil price has gone with a stronger rupee.")
+    )
+    shares = split.set_index("Event")["Share of the ₹ change from the rupee"].dropna()
+    rupee_led = shares[shares.abs() >= 50].index.tolist()
+    big_oil = shares.loc[[e for e in oil_jumps["Event"] if e in shares.index]]
+    text = "- **Which part matters more?** "
+    if len(big_oil):
+        text += ("When oil jumped, the dollar oil price did most of the work: the rupee's share of the change was "
+                 + ", ".join(f"{e} {s:.0f}%" for e, s in big_oil.items())
+                 + (" (negative = the rupee got stronger and took a little off the rise)" if (big_oil < 0).any() else "")
+                 + ". ")
+    if rupee_led:
+        text += (f"But in {', '.join(rupee_led)} the exchange rate moved the rupee oil price more than oil did, "
+                 "because oil itself barely moved.")
+    st.markdown(text)
+    st.caption("A possible reason for the normal pattern, not tested here: oil and emerging-market currencies such "
+               "as the rupee both tend to rise when the world economy is strong and the US dollar is weak.")
+
+# ---- 4. Around each conflict ---------------------------------------------------------------------
+st.subheader("4. What happened in India after each conflict")
 rows = []
 for e in events.itertuples():
     rows.append({
@@ -194,7 +302,7 @@ st.markdown(
 st.page_link("sections/shock_nations.py", label="Compare India with other countries", icon=":material/public:")
 
 # ---- 4. Inflation --------------------------------------------------------------------------
-st.subheader("4. Does oil reach Indian consumer prices?")
+st.subheader("5. Does oil reach Indian consumer prices?")
 fig = charts_shock.line_chart(cpi_india.loc["2004-01":].to_frame("India CPI inflation"), ["India CPI inflation"],
                               [style.ORANGE], "CPI inflation, % on a year earlier", height=380)
 fig = charts_shock.add_event_markers(fig, events, start=pd.Timestamp("2004-01-01"))
@@ -210,26 +318,175 @@ st.page_link("sections/shock_pass_through.py", label="Pass-through for every cou
              icon=":material/trending_up:")
 
 # ---- 5. Winners and losers on the stock market ---------------------------------------------------------
-st.subheader("5. Indian companies: who gains, who pays?")
-st.plotly_chart(charts_shock.value_heatmap(stocks.dropna(how="all")), width="stretch",
-                config={"displayModeBar": False})
-by_event = pd.DataFrame({"producers": stocks[producers_cols].mean(axis=1), "buyers": stocks[buyers_cols].mean(axis=1),
-                         "brent": [es.window_return(brent_usd, d, 0, 20) for d in events["date"]]},
-                        index=stocks.index).dropna()
-oil_up = by_event[by_event["brent"] > 0]
-gap_up = (oil_up["producers"] - oil_up["buyers"])
+st.subheader("6. Which Indian sectors win and lose?")
 st.markdown(
-    f"**When oil rose** after an event ({len(oil_up)} events with share data), producers beat oil buyers in "
-    f"**{int((gap_up > 0).sum())} of {len(oil_up)}**, by {gap_up.mean():+.1f} points on average. "
-    f"When oil fell ({len(by_event) - len(oil_up)} events), the gap was "
-    f"{(by_event.drop(oil_up.index)['producers'] - by_event.drop(oil_up.index)['buyers']).mean():+.1f} points. "
-    "Few events, so this illustrates rather than proves."
+    "A war can move the whole market, so the fair question is whether a sector did **better or worse than the "
+    "market**. *Compared with the Nifty 50* shows each NSE sector index's change minus the Nifty 50's change over "
+    "the same 20 trading days, in percentage points."
 )
-st.caption("Share-price change, day 0 to +20 trading days, calculated from Yahoo Finance (NSE). Producers sell oil; "
-           "oil marketers, the airline and the paint maker buy it. Events before the shares' Yahoo history are left out.")
+brent_20 = pd.Series([es.window_return(brent_usd, d, 0, 20) for d in events["date"]], index=events["short_name"])
+sector_raw = im.event_returns(md.SECTOR_INDICES + [im.BENCHMARK])
+sector_ex = im.excess(sector_raw[md.SECTOR_INDICES])
+have_nifty = sector_raw[im.BENCHMARK].notna()
+sector_view = st.segmented_control("Show", ["Compared with the Nifty 50", "Actual % change"],
+                                   default="Compared with the Nifty 50", key="sector_view")
+if sector_view == "Actual % change":
+    heat = sector_raw[have_nifty][[im.BENCHMARK] + md.SECTOR_INDICES]
+    st.plotly_chart(charts_shock.value_heatmap(heat), width="stretch", config={"displayModeBar": False})
+else:
+    heat = sector_ex[have_nifty]
+    st.plotly_chart(charts_shock.value_heatmap(heat, fmt="{:+.1f}", colorbar_title="pts vs Nifty"), width="stretch",
+                    config={"displayModeBar": False})
+st.caption("Day 0 to +20 trading days, calculated from Yahoo Finance (NSE sector indices). Most sector indices on Yahoo "
+           "start in 2011, so the 1990 and 2003 events are left out; — = that index had not started yet.")
+
+beats = (sector_ex[have_nifty] > 0).sum()
+counted = sector_ex[have_nifty].notna().sum()
+beat_share = (beats / counted).sort_values(ascending=False)
+oil_up_events = brent_20[have_nifty & (brent_20 > 10)].index.tolist()
+up_ex = sector_ex.loc[oil_up_events].mean().sort_values()
+with st.container(border=True):
+    st.markdown("**What the sectors say** (calculated)")
+    st.markdown(
+        f"- **Most reliable winner:** {beat_share.index[0]} beat the Nifty 50 in "
+        f"**{beats[beat_share.index[0]]} of {counted[beat_share.index[0]]}** events. "
+        f"Least reliable: {beat_share.index[-1]} ({beats[beat_share.index[-1]]} of {counted[beat_share.index[-1]]}).\n"
+        f"- **When oil jumped more than 10%** ({', '.join(oil_up_events)}), the sectors that did best against the "
+        f"market on average were {up_ex.index[-1]} ({up_ex.iloc[-1]:+.1f} pts) and {up_ex.index[-2]} "
+        f"({up_ex.iloc[-2]:+.1f}); the worst were {up_ex.index[0]} ({up_ex.iloc[0]:+.1f}) and {up_ex.index[1]} "
+        f"({up_ex.iloc[1]:+.1f})."
+    )
+    hormuz_row = sector_raw.loc[hormuz["short_name"]]
+    fell = hormuz_row[md.SECTOR_INDICES].dropna()
+    st.markdown(
+        f"- **Hormuz 2026:** the Nifty 50 fell {hormuz_row[im.BENCHMARK]:+.1f}%; {int((fell < 0).sum())} of "
+        f"{len(fell)} sectors fell. The smallest change was {fell.idxmax()} ({fell.max():+.1f}%), the biggest fall "
+        f"{fell.idxmin()} ({fell.min():+.1f}%)."
+    )
+    st.caption("With six events, one unusual month (for example other news in the same 20 days) can decide a count. "
+               "Read these as patterns to check, not rules.")
+
+# ---- 7. Refiners: government vs Reliance ---------------------------------------------------------------
+st.subheader("7. Did India's refiners gain? Government companies vs Reliance")
+groups_20, group_n = im.group_returns()
+refine_cols = ["Private refiner (Reliance)", "Government oil marketers", "Government standalone refiners",
+               "Oil & gas producers"]
+refine_ex = im.excess(groups_20[refine_cols])
+refine = pd.concat([brent_20.rename("Brent in US$ (%)"), refine_ex], axis=1)[have_nifty]
+refine_show = refine.reset_index(names="Event")
+refine_show["Brent in US$ (%)"] = style.as_text(refine_show["Brent in US$ (%)"], "{:+.1f}%")
+for col in refine_cols:
+    refine_show[col] = style.as_text(refine_show[col], "{:+.1f}")
+st.dataframe(refine_show, hide_index=True, width="stretch", height=style.table_height(refine_show))
+st.caption(
+    "Company groups: points better (+) or worse (−) than the Nifty 50 over days 0 to +20, calculated. Each group is a "
+    "simple average of its companies, made by this project (not an NSE index). Government oil marketers = IOC, BPCL, "
+    "HPCL. Government standalone refiners = MRPL, Chennai Petroleum (they refine but have few petrol pumps). "
+    "Producers = ONGC, Oil India. Reliance also owns Jio and Reliance Retail, so its share price is not only about oil."
+)
+
+up = refine.loc[[e for e in oil_up_events if e in refine.index]]
+refiner_lines = []
+for col in refine_cols:
+    known = up[col].dropna()
+    if len(known):
+        refiner_lines.append(f"{col}: beat the Nifty in **{int((known > 0).sum())} of {len(known)}** "
+                             f"(average {known.mean():+.1f} pts)")
+betas = im.oil_betas(["Reliance", "IOC", "BPCL", "HPCL", "MRPL", "Chennai Petroleum", "ONGC", "Oil India"])
+with st.container(border=True):
+    st.markdown("**What this says** (calculated)")
+    st.markdown(
+        f"- **When oil jumped more than 10%** ({', '.join(up.index)}): " + "; ".join(refiner_lines) + ".\n"
+        "- **Not all refiners are the same.** The government oil marketers also run petrol pumps and sell fuel in "
+        "India; the standalone refiners and Reliance mainly refine. The numbers above show which group gained."
+    )
+    st.markdown(
+        "- **In ordinary weeks too** (weekly oil beta since 2011, + = the share tends to rise when oil rises): "
+        + ", ".join(f"{s} {b:+.2f}" for s, b in zip(betas["Series"], betas["Oil beta"])) + "."
+    )
+    st.caption(
+        "Context, not from this project's data: in recent years retail petrol and diesel prices in India have "
+        "changed rarely, so when crude rises the government oil marketers' margin on each litre can shrink. That "
+        "would fit a negative oil beta, but this page does not measure margins."
+    )
+
+# ---- 8. Defence ----------------------------------------------------------------------------------
+st.subheader("8. Did defence stocks rise?")
+defence_after = im.excess(groups_20[["Defence"]])["Defence"]
+groups_before, _ = im.group_returns(-20, 0)
+defence_before = im.excess(groups_before[["Defence"]], -20, 0)["Defence"]
+defence = pd.DataFrame({
+    "Companies in the basket": group_n["Defence"],
+    "Defence basket, day 0 to +20 (%)": groups_20["Defence"],
+    "Nifty 50, day 0 to +20 (%)": sector_raw[im.BENCHMARK],
+    "Vs Nifty after (pts)": defence_after,
+    "Vs Nifty in the 20 days before (pts)": defence_before,
+})[have_nifty]
+defence_show = defence.reset_index(names="Event")
+defence_show["Companies in the basket"] = defence_show["Companies in the basket"].astype(int)
+for col in defence.columns[1:]:
+    defence_show[col] = style.as_text(defence_show[col], "{:+.1f}" + ("%" if "%" in col else ""))
+st.dataframe(defence_show, hide_index=True, width="stretch", height=style.table_height(defence_show))
+st.caption(
+    "Defence basket = simple average of the listed defence companies with data on that date, made by this project: "
+    "BEL and BEML (from 2002), Cochin Shipyard (2017), HAL and Bharat Dynamics (2018), Mazagon Dock (2020). The NSE's "
+    "own Nifty India Defence index is not available from the data source used here."
+)
+after_known = defence["Vs Nifty after (pts)"].dropna()
+before_up = defence[(defence["Vs Nifty after (pts)"] > 0) & (defence["Vs Nifty in the 20 days before (pts)"] > 0)]
+defence_beta = im.oil_betas(md.INDIA_GROUPS["Defence"])
+with st.container(border=True):
+    st.markdown("**What this says** (calculated)")
+    st.markdown(
+        f"- Defence shares beat the Nifty 50 after **{int((after_known > 0).sum())} of {len(after_known)}** events, "
+        f"by {after_known.mean():+.1f} points on average.\n"
+        f"- But in {len(before_up)} of those wins ({', '.join(before_up.index) or 'none'}) they were **already beating "
+        "the market in the 20 days before** the event, so part of the gain may be a trend that was under way, not "
+        "the conflict.\n"
+        f"- Defence shares hardly follow oil in ordinary weeks (oil betas {defence_beta['Oil beta'].min():+.2f} to "
+        f"{defence_beta['Oil beta'].max():+.2f}): when they move on a war, it is the war news, not the oil price."
+    )
+
+# ---- 9. Other links the data shows --------------------------------------------------------------------
+st.subheader("9. Other links in the data")
+st.markdown("**In an ordinary week, which sectors move with oil?**")
+sector_betas = im.oil_betas([im.BENCHMARK] + md.SECTOR_INDICES).sort_values("Oil beta", ascending=False)
+st.plotly_chart(charts_shock.beta_bars(sector_betas["Series"], sector_betas["Oil beta"], sector_betas["p"]),
+                width="stretch", config={"displayModeBar": False})
+st.caption("Oil beta = slope of a regression of the index's weekly % change on Brent's weekly % change, January 2011 "
+           "to the latest week (calculated). Weekly changes are used because Indian markets close before Brent settles "
+           "in London. Pale bars: p ≥ 0.05, so the slope could be zero.")
+
+# IT companies earn in dollars: does a weaker rupee help them?
+it_ex = (im.weekly_change("Nifty IT") - im.weekly_change(im.BENCHMARK))
+it_fit = stt.regression(im.weekly_change("USD/INR"), it_ex)
+it_events = pd.DataFrame({"IT vs Nifty": sector_ex["Nifty IT"],
+                          "Rupees per US$": [es.window_return(usd_inr, d, 0, 20) for d in events["date"]]},
+                         index=events["short_name"]).dropna()
+same_sign = int((np.sign(it_events["IT vs Nifty"]) == np.sign(it_events["Rupees per US$"])).sum())
+airlines = groups_20["Airlines"].sub(sector_raw[im.BENCHMARK])
+air_up = airlines.loc[[e for e in oil_up_events if e in airlines.index]].dropna()
+with st.container(border=True):
+    st.markdown("**What else the data says** (calculated)")
+    top, bottom = sector_betas.iloc[0], sector_betas.iloc[-1]
+    st.markdown(
+        f"- **Oil followers:** {top['Series']} has the highest oil beta ({top['Oil beta']:+.3f}); "
+        f"{bottom['Series']} the lowest ({bottom['Oil beta']:+.3f}). All betas are small: in an ordinary week "
+        "Indian sectors follow the Indian market far more than the oil price.\n"
+        f"- **IT and the rupee:** IT companies earn much of their income in dollars. In weeks when rupees per dollar "
+        f"rose 1%, Nifty IT did {it_fit['slope']:+.2f} points better than the Nifty 50 on average "
+        f"({stt.significance_label(it_fit['p'])}, {it_fit['n']} weeks). Around the events, IT beat the market when "
+        f"the rupee weakened, and lagged when it strengthened, in {same_sign} of {len(it_events)} cases.\n"
+        + (f"- **Airlines** (IndiGo, SpiceJet) did worse than the Nifty after {int((air_up < 0).sum())} of "
+           f"{len(air_up)} big oil jumps (average {air_up.mean():+.1f} pts): fuel is one of their largest costs."
+           if len(air_up) else "")
+    )
+style.source_note("NSE sector indices and company share prices: Yahoo Finance (NSE/BSE closing prices, not adjusted "
+                  "for dividends). Brent: EIA via FRED. USD/INR: Yahoo Finance. Groups, excess returns and betas: "
+                  "calculated.")
 
 # ---- 6. What the report says ------------------------------------------------------------------
-st.subheader("6. What the report says about India")
+st.subheader("10. What the report says about India")
 cols = st.columns(len(INDIA_EFFECTS))
 for col, (title, text) in zip(cols, INDIA_EFFECTS):
     with col.container(border=True, height="stretch"):
@@ -240,7 +497,7 @@ for year, text, source in INDIA_FACTS:
     st.markdown(f"- **{year}:** {text} :gray[({source})]")
 
 # ---- 7. Calculator ---------------------------------------------------------------
-st.subheader("7. Import-cost calculator (hypothetical volume)")
+st.subheader("11. Import-cost calculator (hypothetical volume)")
 st.markdown(
     "The report illustrates the cost of a price rise like this: "
     "*5,000,000 barrels/day x \\$10 = \\$50 million per day, or \\$1.5 billion over 30 days.* "
