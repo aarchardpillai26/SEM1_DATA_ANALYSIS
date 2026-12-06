@@ -22,9 +22,7 @@ monthly = data_loader.monthly_prices()
 last_final_year = int(final["year"].max())
 slope, intercept = calc.linear_trend(final["year"], final["brent_usd_per_barrel"])
 
-# One colour per series, used in every chart on this page.
-COLOURS = {pc.BRENT_USD: style.BLUE, pc.BRENT_INR: "#1757ac", pc.WPI_OIL: style.YELLOW,
-           pc.WPI_ALL: style.ORANGE, pc.CPI: style.AQUA}
+COLOURS = pc.CHAIN_COLOURS   # one colour per series, the same on every page
 
 # ---- 1. Year-wise graph -----------------------------------------------------
 st.subheader("1. Annual average Brent price, with India's WPI and CPI")

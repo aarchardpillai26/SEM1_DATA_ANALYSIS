@@ -29,6 +29,15 @@ WPI_OIL = "WPI mineral oils"
 WPI_ALL = "WPI all commodities"
 CPI = "CPI (consumer prices)"
 
+# One colour per link of the chain, shared by every page so a series always looks the same.
+CHAIN_COLOURS = {BRENT_USD: "#257de0", BRENT_INR: "#1757ac", WPI_OIL: "#f2a600",
+                 WPI_ALL: "#f47230", CPI: "#00b894"}
+
+
+def monthly_levels():
+    """Monthly levels of Brent in rupees, WPI mineral oils, WPI all and CPI (not indexed)."""
+    return _monthly_inputs()
+
 
 def _monthly_inputs():
     wpi = md.india_wpi()

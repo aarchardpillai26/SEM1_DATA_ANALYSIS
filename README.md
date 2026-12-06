@@ -68,9 +68,9 @@ exactly ($71.32 on 27 Feb 2026, $77.24 on 2 Mar 2026).
 | Dashboard | Headline numbers, the year-wise price chart, key findings, links to both parts |
 | **Part 1 · Research PDFs** | |
 | Price Trends | Brent vs India's WPI and CPI (indexed, any base year) with a computed "what the chart says"; how an oil shock travels from Brent to wholesale and consumer prices; descriptive statistics, year-on-year changes, monthly volatility (2016–2020) |
-| Year Explorer | Click a bar or a year button to see that year's price, events, monthly chart and extra data |
+| Year Explorer | Click a year: a calculated "in context" story (rank, high/low, biggest monthly move and its event, what happened to Indian prices), events, a monthly chart for every year (PDFs for 2016–2020, EIA after), and how India's prices followed |
 | Geopolitical Timeline | Filterable event timeline, year-by-year issue vs price |
-| Economic Impact | Military spending, oil vs military (indexed), Red Sea shipping, 2026 supply shock, who pays |
+| Economic Impact | Military spending with a calculated story, oil vs military (indexed), Red Sea shipping and what oil actually did, 2022 vs 2026 from lost barrels to Indian prices, who pays with a winners-and-losers chart |
 | Impact on India | Brent in rupees, the rupee, India CPI and bond yield, India after each conflict, Indian stock winners and losers, the report's effects, an import-cost calculator |
 | **Part 2 · Conflict shock study** | |
 | Question & Event Set | Core question, the three layers, event table, data coverage, nominal vs inflation-adjusted Brent |

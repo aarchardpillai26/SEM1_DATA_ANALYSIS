@@ -150,6 +150,8 @@ def monthly_price_chart(month_df, wti_df=None, year_events=None):
         dated = year_events.dropna(subset=["month"])
         month_names = dict(zip(month_df["month_number"], month_df["month"]))
         for _, ev in dated.iterrows():
+            if int(ev["month"]) not in month_names:   # no price for that month (e.g. not yet published)
+                continue
             fig.add_vline(x=month_names[int(ev["month"])], line_color=style.AXIS, line_width=1)
             fig.add_annotation(
                 x=month_names[int(ev["month"])], y=1, yref="paper", yanchor="bottom",
