@@ -1,0 +1,245 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1080" width="1400" height="1080" font-family="Segoe UI, Calibri, Arial, sans-serif">
+  <title>Architecture: Impact of Geopolitical Conflicts on Crude Oil Prices</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5A524C"/>
+    </marker>
+    <style>
+      .band { fill: #F7F8FA; stroke: #E2E5EA; stroke-width: 1.5; }
+      .layer { font-size: 17px; font-weight: 700; fill: #1F1A17; }
+      .layersub { font-size: 12px; fill: #5A524C; }
+      .box { fill: #FFFFFF; stroke: #C9CED6; stroke-width: 1.5; }
+      .box-amber { fill: #FFF6E5; stroke: #E39B12; stroke-width: 2; }
+      .box-rust { fill: #FBEEE8; stroke: #B8461A; stroke-width: 2; }
+      .box-blue { fill: #EAF1FA; stroke: #2F6DB5; stroke-width: 2; }
+      .box-teal { fill: #E7F4F2; stroke: #1E8C7E; stroke-width: 2; }
+      .box-dark { fill: #1F1A17; stroke: #1F1A17; }
+      .t { font-size: 14.5px; font-weight: 700; fill: #1F1A17; }
+      .s { font-size: 12px; fill: #5A524C; }
+      .tw { font-size: 14.5px; font-weight: 700; fill: #FFFFFF; }
+      .sw { font-size: 12px; fill: #E8E3DE; }
+      .code { font-family: Consolas, "Courier New", monospace; }
+      .flow { stroke: #5A524C; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .line { stroke: #5A524C; stroke-width: 2; fill: none; }
+      .dash { stroke: #5A524C; stroke-width: 1.6; fill: none; stroke-dasharray: 6 5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1400" height="1080" fill="#FFFFFF"/>
+  <text x="20" y="38" font-family="Cambria, Georgia, serif" font-size="26" font-weight="700" fill="#1F1A17">Overall architecture: Impact of Geopolitical Conflicts on Crude Oil Prices</text>
+  <text x="20" y="62" class="layersub" font-size="13">A Streamlit website in Python. Data flows from top to bottom: sources → CSV files → loaders → analysis → charts → pages → the user.</text>
+
+  <!-- ===== Layer 1: sources ===== -->
+  <rect class="band" x="20" y="80" width="1360" height="118" rx="10"/>
+  <text class="layer" x="36" y="122">1. Data sources</text>
+  <text class="layersub" x="36" y="142">outside the project</text>
+  <text class="layersub" x="36" y="158">(public internet + PDFs)</text>
+  <rect class="box-rust" x="200" y="96" width="180" height="86" rx="8"/>
+  <text class="t" x="290" y="128" text-anchor="middle">Two research PDFs</text>
+  <text class="s" x="290" y="148" text-anchor="middle">Part 1, 2016-2026</text>
+  <text class="s" x="290" y="164" text-anchor="middle">private: never committed</text>
+  <rect class="box" x="396" y="96" width="180" height="86" rx="8"/>
+  <text class="t" x="486" y="128" text-anchor="middle">FRED (EIA data)</text>
+  <text class="s" x="486" y="148" text-anchor="middle">daily Brent, WTI,</text>
+  <text class="s" x="486" y="164" text-anchor="middle">Henry Hub; US CPI</text>
+  <rect class="box" x="592" y="96" width="180" height="86" rx="8"/>
+  <text class="t" x="682" y="128" text-anchor="middle">OECD Data API</text>
+  <text class="s" x="682" y="148" text-anchor="middle">CPI inflation, bond</text>
+  <text class="s" x="682" y="164" text-anchor="middle">yields, India CPI index</text>
+  <rect class="box" x="788" y="96" width="180" height="86" rx="8"/>
+  <text class="t" x="878" y="128" text-anchor="middle">Yahoo Finance</text>
+  <text class="s" x="878" y="148" text-anchor="middle">via yfinance: indices, FX,</text>
+  <text class="s" x="878" y="164" text-anchor="middle">gold, NSE sectors, stocks</text>
+  <rect class="box" x="984" y="96" width="180" height="86" rx="8"/>
+  <text class="t" x="1074" y="128" text-anchor="middle">GPR index</text>
+  <text class="s" x="1074" y="148" text-anchor="middle">geopolitical risk,</text>
+  <text class="s" x="1074" y="164" text-anchor="middle">Caldara &amp; Iacoviello</text>
+  <rect class="box" x="1180" y="96" width="180" height="86" rx="8"/>
+  <text class="t" x="1270" y="128" text-anchor="middle">India WPI</text>
+  <text class="s" x="1270" y="148" text-anchor="middle">Office of the</text>
+  <text class="s" x="1270" y="164" text-anchor="middle">Economic Adviser</text>
+
+  <!-- arrows 1 -> 2 -->
+
+  <!-- ===== Layer 2: ingestion and storage ===== -->
+  <rect class="band" x="20" y="218" width="1360" height="118" rx="10"/>
+  <text class="layer" x="36" y="260">2. Collect &amp; store</text>
+  <text class="layersub" x="36" y="280">plain CSV files,</text>
+  <text class="layersub" x="36" y="296">committed to GitHub</text>
+  <rect class="box-rust" x="200" y="234" width="560" height="86" rx="8"/>
+  <text class="t" x="220" y="262">Extracted from the PDFs  →  <tspan class="code">data/</tspan>  (10 CSV files)</text>
+  <text class="s" x="220" y="284">annual &amp; monthly Brent, WTI, events, military spending, shipping, 2019-2020 stats;</text>
+  <text class="s" x="220" y="302">every row records its PDF page. Also <tspan class="code">shock_events.csv</tspan>: the 8 conflicts of Part 2.</text>
+  <rect class="box-blue" x="800" y="234" width="560" height="86" rx="8"/>
+  <text class="t" x="820" y="262"><tspan class="code">scripts/download_data.py</tspan>  →  <tspan class="code">data/raw/</tspan>  (9 CSV files)</text>
+  <text class="s" x="820" y="284">downloads every Part 2 series; run by hand to refresh the data, never by the website.</text>
+  <text class="s" x="820" y="302"><tspan class="code">manifest.csv</tspan> records each series' source, date range and download date.</text>
+
+  <!-- arrows 2 -> 3 -->
+
+  <!-- ===== Layer 3: data access ===== -->
+  <rect class="band" x="20" y="356" width="1360" height="118" rx="10"/>
+  <text class="layer" x="36" y="398">3. Load data</text>
+  <text class="layersub" x="36" y="418">CSV → pandas DataFrames,</text>
+  <text class="layersub" x="36" y="434">cached with st.cache_data</text>
+  <rect class="box-amber" x="200" y="372" width="370" height="86" rx="8"/>
+  <text class="t code" x="385" y="404" text-anchor="middle">utils/data_loader.py</text>
+  <text class="s" x="385" y="426" text-anchor="middle">reads the Part 1 CSV files in data/</text>
+  <text class="s" x="385" y="443" text-anchor="middle">annual_prices(), monthly_prices(), events() ...</text>
+  <rect class="box-amber" x="595" y="372" width="370" height="86" rx="8"/>
+  <text class="t code" x="780" y="404" text-anchor="middle">utils/market_data.py</text>
+  <text class="s" x="780" y="426" text-anchor="middle">reads data/raw/ and shock_events.csv</text>
+  <text class="s" x="780" y="443" text-anchor="middle">daily(), series(), gpr(), brent_in_rupees() ...</text>
+  <rect class="box" x="990" y="372" width="370" height="86" rx="8"/>
+  <text class="t code" x="1175" y="404" text-anchor="middle">content/</text>
+  <text class="s" x="1175" y="426" text-anchor="middle">hand-written text: year notes, impact notes,</text>
+  <text class="s" x="1175" y="443" text-anchor="middle">glossary (101 terms); read directly by pages</text>
+
+  <!-- arrows 3 -> 4 -->
+
+  <!-- ===== Layer 4: analysis ===== -->
+  <rect class="band" x="20" y="494" width="1360" height="118" rx="10"/>
+  <text class="layer" x="36" y="536">4. Analyse</text>
+  <text class="layersub" x="36" y="556">utils/*.py: maths,</text>
+  <text class="layersub" x="36" y="572">statistics and ML</text>
+  <g>
+    <rect class="box" x="200" y="510" width="134" height="86" rx="8"/>
+    <text class="t" x="267" y="540" text-anchor="middle">calculations</text>
+    <text class="s" x="267" y="562" text-anchor="middle">% change, CAGR,</text>
+    <text class="s" x="267" y="578" text-anchor="middle">trend, index to base</text>
+    <rect class="box" x="346" y="510" width="134" height="86" rx="8"/>
+    <text class="t" x="413" y="540" text-anchor="middle">year_story</text>
+    <text class="s" x="413" y="562" text-anchor="middle">Year Explorer's</text>
+    <text class="s" x="413" y="578" text-anchor="middle">"in context" story</text>
+    <rect class="box" x="492" y="510" width="134" height="86" rx="8"/>
+    <text class="t" x="559" y="540" text-anchor="middle">price_chain</text>
+    <text class="s" x="559" y="562" text-anchor="middle">Brent → WPI → CPI</text>
+    <text class="s" x="559" y="578" text-anchor="middle">shock chain</text>
+    <rect class="box" x="638" y="510" width="134" height="86" rx="8"/>
+    <text class="t" x="705" y="540" text-anchor="middle">event_study</text>
+    <text class="s" x="705" y="562" text-anchor="middle">day-0 windows,</text>
+    <text class="s" x="705" y="578" text-anchor="middle">half-life, volatility</text>
+    <rect class="box" x="784" y="510" width="134" height="86" rx="8"/>
+    <text class="t" x="851" y="540" text-anchor="middle">stats_tests</text>
+    <text class="s" x="851" y="562" text-anchor="middle">Welch t-test,</text>
+    <text class="s" x="851" y="578" text-anchor="middle">regression, lags</text>
+    <rect class="box" x="930" y="510" width="134" height="86" rx="8"/>
+    <text class="t" x="997" y="540" text-anchor="middle">country_impact</text>
+    <text class="s" x="997" y="562" text-anchor="middle">country-by-country</text>
+    <text class="s" x="997" y="578" text-anchor="middle">heatmap table</text>
+    <rect class="box" x="1076" y="510" width="134" height="86" rx="8"/>
+    <text class="t" x="1143" y="540" text-anchor="middle">india_markets</text>
+    <text class="s" x="1143" y="562" text-anchor="middle">rupee link, sector</text>
+    <text class="s" x="1143" y="578" text-anchor="middle">returns, oil betas</text>
+    <rect class="box-teal" x="1222" y="510" width="138" height="86" rx="8"/>
+    <text class="t" x="1291" y="540" text-anchor="middle">nowcast</text>
+    <text class="s" x="1291" y="562" text-anchor="middle">scikit-learn linear</text>
+    <text class="s" x="1291" y="578" text-anchor="middle">regression (ML)</text>
+  </g>
+
+  <!-- arrows 4 -> 5 -->
+
+  <!-- ===== Layer 5: visualisation ===== -->
+  <rect class="band" x="20" y="632" width="1360" height="118" rx="10"/>
+  <text class="layer" x="36" y="674">5. Visualise</text>
+  <text class="layersub" x="36" y="694">Plotly figures and</text>
+  <text class="layersub" x="36" y="710">shared styling</text>
+  <rect class="box-amber" x="200" y="648" width="370" height="86" rx="8"/>
+  <text class="t code" x="385" y="680" text-anchor="middle">utils/charts.py</text>
+  <text class="s" x="385" y="702" text-anchor="middle">Part 1 charts: price bars and lines,</text>
+  <text class="s" x="385" y="719" text-anchor="middle">timeline, military spending, indexed lines</text>
+  <rect class="box-amber" x="595" y="648" width="370" height="86" rx="8"/>
+  <text class="t code" x="780" y="680" text-anchor="middle">utils/charts_shock.py</text>
+  <text class="s" x="780" y="702" text-anchor="middle">Part 2 charts: event overlay, heatmaps,</text>
+  <text class="s" x="780" y="719" text-anchor="middle">volatility, betas, lag scatter</text>
+  <rect class="box" x="990" y="648" width="370" height="86" rx="8"/>
+  <text class="t code" x="1175" y="680" text-anchor="middle">utils/style.py</text>
+  <text class="s" x="1175" y="702" text-anchor="middle">colours, page header, source notes,</text>
+  <text class="s" x="1175" y="719" text-anchor="middle">number formats ($, %) used by every page</text>
+
+  <!-- arrows 5 -> 6 -->
+
+  <!-- ===== Layer 6: pages ===== -->
+  <rect class="band" x="20" y="770" width="1360" height="118" rx="10"/>
+  <text class="layer" x="36" y="812">6. Pages</text>
+  <text class="layersub" x="36" y="832">sections/*.py,</text>
+  <text class="layersub" x="36" y="848">one file per page</text>
+  <rect class="box-dark" x="200" y="786" width="220" height="86" rx="8"/>
+  <text class="tw code" x="310" y="818" text-anchor="middle">app.py</text>
+  <text class="sw" x="310" y="840" text-anchor="middle">entry point: st.navigation</text>
+  <text class="sw" x="310" y="857" text-anchor="middle">builds the 14-page menu</text>
+  <rect class="box" x="450" y="786" width="150" height="86" rx="8"/>
+  <text class="t" x="525" y="818" text-anchor="middle">Overview</text>
+  <text class="s" x="525" y="840" text-anchor="middle">Dashboard</text>
+  <rect class="box-rust" x="612" y="786" width="270" height="86" rx="8"/>
+  <text class="t" x="747" y="814" text-anchor="middle">Part 1 · Research PDFs (5)</text>
+  <text class="s" x="747" y="836" text-anchor="middle">Price Trends · Year Explorer · Timeline</text>
+  <text class="s" x="747" y="853" text-anchor="middle">Economic Impact · Impact on India</text>
+  <rect class="box-blue" x="894" y="786" width="270" height="86" rx="8"/>
+  <text class="t" x="1029" y="814" text-anchor="middle">Part 2 · Shock study (6)</text>
+  <text class="s" x="1029" y="836" text-anchor="middle">Question · Event Study · Nations</text>
+  <text class="s" x="1029" y="853" text-anchor="middle">Markets · Pass-Through · ShockLens</text>
+  <rect class="box" x="1176" y="786" width="184" height="86" rx="8"/>
+  <text class="t" x="1268" y="814" text-anchor="middle">Reference (2)</text>
+  <text class="s" x="1268" y="836" text-anchor="middle">Data &amp; Sources</text>
+  <text class="s" x="1268" y="853" text-anchor="middle">Glossary</text>
+
+  <!-- arrows 6 -> 7 -->
+
+  <!-- ===== Layer 7: delivery ===== -->
+  <rect class="band" x="20" y="908" width="1360" height="150" rx="10"/>
+  <text class="layer" x="36" y="950">7. Deliver</text>
+  <text class="layersub" x="36" y="970">hosting and other</text>
+  <text class="layersub" x="36" y="986">ways to run it</text>
+  <rect class="box" x="200" y="924" width="230" height="86" rx="8"/>
+  <text class="t" x="315" y="956" text-anchor="middle">GitHub repository</text>
+  <text class="s" x="315" y="978" text-anchor="middle">aarchardpillai26/</text>
+  <text class="s" x="315" y="995" text-anchor="middle">SEM1_DATA_ANALYSIS</text>
+  <rect class="box-amber" x="470" y="924" width="260" height="86" rx="8"/>
+  <text class="t" x="600" y="956" text-anchor="middle">Streamlit Community Cloud</text>
+  <text class="s" x="600" y="978" text-anchor="middle">runs app.py on Python 3.12;</text>
+  <text class="s" x="600" y="995" text-anchor="middle">redeploys on every push to main</text>
+  <rect class="box-dark" x="770" y="924" width="250" height="86" rx="8"/>
+  <text class="tw" x="895" y="956" text-anchor="middle">User's web browser</text>
+  <text class="sw" x="895" y="978" text-anchor="middle">wars-and-oil.streamlit.app</text>
+  <text class="sw" x="895" y="995" text-anchor="middle">any phone or laptop</text>
+  <rect class="box" x="1060" y="924" width="300" height="86" rx="8"/>
+  <text class="t" x="1210" y="947" text-anchor="middle">Other ways to run it</text>
+  <text class="s" x="1210" y="967" text-anchor="middle">local: streamlit run app.py</text>
+  <text class="s" x="1210" y="984" text-anchor="middle">notebook: conflict_shock_study.ipynb</text>
+  <text class="s" x="1210" y="1000" text-anchor="middle" font-size="11">(runs Part 2 top to bottom, e.g. in Colab)</text>
+
+  <!-- arrows, drawn last so they sit on top -->
+  <path class="line" d="M486,182 L486,206 M682,182 L682,206 M878,182 L878,206 M1074,182 L1074,206 M1270,182 L1270,206 M486,206 L1270,206"/>
+  <path class="flow" d="M1080,206 L1080,232"/>
+  <path class="dash" d="M290,182 L290,234"/>
+  <path class="flow" d="M385,320 L385,372"/>
+  <path class="flow" d="M1000,320 L1000,346 L780,346 L780,372"/>
+  <path class="flow" d="M600,320 L600,346 L740,346 L740,372"/>
+  <path class="flow" d="M385,458 L385,510"/>
+  <path class="flow" d="M780,458 L780,510"/>
+  <path class="flow" d="M385,596 L385,648"/>
+  <path class="flow" d="M780,596 L780,648"/>
+  <path class="flow" d="M780,734 L780,786"/>
+  <path class="flow" d="M1175,458 L1175,476 L1372,476 L1372,800 L1362,800"/>
+  <path class="flow" d="M420,829 L446,829"/>
+  <path class="flow" d="M310,872 L310,924"/>
+  <path class="flow" d="M430,967 L466,967"/>
+  <path class="flow" d="M730,967 L766,967"/>
+
+  <!-- legend -->
+  <g font-size="12" fill="#5A524C">
+    <rect x="200" y="1026" width="14" height="14" rx="3" fill="#FBEEE8" stroke="#B8461A" stroke-width="2"/>
+    <text x="220" y="1038">Part 1 (research PDFs)</text>
+    <rect x="370" y="1026" width="14" height="14" rx="3" fill="#EAF1FA" stroke="#2F6DB5" stroke-width="2"/>
+    <text x="390" y="1038">Part 2 (downloaded market data)</text>
+    <rect x="590" y="1026" width="14" height="14" rx="3" fill="#FFF6E5" stroke="#E39B12" stroke-width="2"/>
+    <text x="610" y="1038">core shared modules</text>
+    <rect x="750" y="1026" width="14" height="14" rx="3" fill="#E7F4F2" stroke="#1E8C7E" stroke-width="2"/>
+    <text x="770" y="1038">machine learning</text>
+    <line x1="890" y1="1033" x2="930" y2="1033" stroke="#5A524C" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <text x="938" y="1038">done once, by hand</text>
+    <line x1="1070" y1="1033" x2="1110" y2="1033" stroke="#5A524C" stroke-width="2"/>
+    <text x="1118" y="1038">data / code flow</text>
+  </g>
+</svg>
